@@ -31,7 +31,10 @@
 
 ## Notes
 
-- Equipment names (EV charger, current-sensor device, inverter) come from the user's scope and
-  are not implementation choices. Tools (database, dashboards) are deliberately left to planning.
-- Reasonable defaults (15-minute outage detection, 5-minute resolution, 2% backfill tolerance)
-  are documented as assumptions/criteria and can be adjusted in `/speckit-clarify`.
+- Revised 2026-11-22: first version narrowed to myenergi devices with cloud-sourced data;
+  API discovery added as a P1 story. SolarEdge and local device access are deferred.
+- Zappi, Harvi and the vendor cloud come from the user's scope, not implementation choices.
+  Tools (database, dashboards, API client) are left to planning.
+- Collection is cloud-dependent (see Assumptions); solar production confirmed as measured.
+- Reasonable defaults (15-minute outage detection, 2% backfill tolerance) can be adjusted in
+  `/speckit-clarify`.
