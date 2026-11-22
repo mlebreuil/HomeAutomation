@@ -20,6 +20,16 @@
   devices (both deferred to a later feature); controlling the Zappi; automations; phone
   notifications.
 
+## Clarifications
+
+### Session 2026-11-22
+
+- Q: How should the solar-powered share of EV charging be calculated when the house also draws grid power at the same moment? → A: Grid-based: per time slice, EV energy minus the EV's share of grid import is solar; charging with no grid import counts as 100% solar.
+- Q: For how long should full-resolution data be kept before being reduced to coarser summaries? → A: 2 years of full resolution; coarser summaries kept for the whole history.
+- Q: Who should be able to open the dashboards and exports? → A: Anyone on the home network (view and export, no login); no access from outside the home.
+- Q: How quickly should a loss of cloud access (expired or revoked) be visible in the health view? → A: Within 15 minutes, same as other outages.
+- Q: Should real sample data from the API discovery be committed to the repository? → A: Only anonymised excerpts; full raw samples stay local, outside the repository.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Discover what the myenergi cloud provides (Priority: P1)
@@ -48,8 +58,8 @@ availability, history depth, refresh behaviour and limits, backed by real sample
    what happens when it expires, and which needed measurements (for example solar generation)
    are or are not available.
 4. **Given** the findings, **When** they are reviewed, **Then** every claim is backed by a
-   sample of real data stored with the findings, containing no credentials or personal
-   secrets.
+   sample of real data, with only anonymised excerpts stored in the repository and no
+   credentials or personal secrets.
 
 ---
 
@@ -195,17 +205,18 @@ the file opens in a spreadsheet with correct values.
   offering for the household's devices: available measurements, units, per-phase availability,
   time resolution, history depth, read frequency limits, authorisation method and its expiry
   behaviour, and known gaps.
-- **FR-002**: The discovery findings MUST be supported by stored real sample data that
-  contains no credentials.
+- **FR-002**: The discovery findings MUST be supported by real sample data. The repository MUST
+  contain only anonymised excerpts (shifted timestamps, device identifiers removed); full raw
+  samples MUST be kept outside the repository. No samples may contain credentials.
 - **FR-003**: The system MUST automatically and continuously collect from the myenergi cloud,
   for the Zappi and the Harvi: grid import and export, house consumption, EV charging power
   and energy, and solar production, per phase where provided.
 - **FR-004**: The system MUST collect at the finest resolution the cloud allows, within the
   cloud's usage limits.
 - **FR-005**: The system MUST store all collected data at home and keep it for many years.
-- **FR-006**: The system MUST retain full-resolution recent data and keep long-term history at
-  progressively coarser resolution with defined retention, so storage stays within the home
-  hardware's limits while yearly analysis remains possible.
+- **FR-006**: The system MUST retain full-resolution data (the finest the cloud provides) for
+  2 years, and MUST keep hourly, daily, monthly and yearly summaries for the entire history,
+  so storage stays within the home hardware's limits while yearly analysis remains possible.
 - **FR-007**: The system MUST NOT record missing data as zero; periods without data MUST be
   visible as gaps.
 - **FR-008**: The system MUST record when the collector, the cloud connection or any device
@@ -213,8 +224,10 @@ the file opens in a spreadsheet with correct values.
 - **FR-009**: The system MUST provide daily, monthly and yearly views of consumption, import,
   export and EV charging, plus production and self-consumption rate.
 - **FR-010**: The system MUST compute and display how much EV charging energy was
-  solar-powered, as an amount and a percentage, for any chosen period, and MUST state the
-  basis of the calculation.
+  solar-powered, as an amount and a percentage, for any chosen period. In each time slice, the
+  grid-powered part of the EV charging energy is the EV's share of grid import (never more than
+  the EV energy), and the remainder is solar-powered; charging with no grid import is
+  100% solar. The views MUST state this basis.
 - **FR-011**: The system MUST provide a health view showing, for each device, the cloud
   connection and the collector, whether it is reporting, when it last reported, and whether a
   problem is an access problem.
@@ -236,6 +249,8 @@ the file opens in a spreadsheet with correct values.
 - **FR-019**: The system MUST include its data in the household's existing backup.
 - **FR-020**: The system MUST display units and time zone consistently and keep daily totals
   correct across daylight-saving changes.
+- **FR-021**: The dashboards, queries and exports MUST be available to any device on the home
+  network without a login, and MUST NOT be reachable from outside the home network.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -268,10 +283,10 @@ the file opens in a spreadsheet with correct values.
   there are no unexplained gaps.
 - **SC-004**: A household member can read the solar-powered share of last month's EV charging
   in under one minute, without manual calculation.
-- **SC-005**: A device, cloud-access or collector outage is visible in the health view within
+- **SC-005**: A device, cloud-access (expired or revoked) or collector outage is visible in the health view within
   15 minutes of starting.
 - **SC-006**: Daily patterns are visible at the finest resolution documented in discovery for
-  at least the most recent several months, and daily/monthly/yearly summaries cover the entire
+  the most recent 2 years, and daily/monthly/yearly summaries cover the entire
   history.
 - **SC-007**: After initial backfill, imported totals match the vendor app's totals within 2%
   for the same period.
@@ -283,7 +298,8 @@ the file opens in a spreadsheet with correct values.
 
 ## Assumptions
 
-- Users are members of one household; access is from the home network only.
+- Users are members of one household; access is from the home network only, without login
+  (FR-021).
 - First version covers one site with one Zappi and one Harvi, both three-phase.
 - All data comes from the myenergi cloud; nothing is read directly from the devices on the
   local network in this version, and the SolarEdge inverter is deferred to a later feature.
@@ -295,11 +311,11 @@ the file opens in a spreadsheet with correct values.
   is therefore not needed for production figures in this version.
 - The cloud provides history of limited depth, and resolution that may be coarser than live
   collection; backfill covers only what it still holds.
-- "Solar-powered" EV charging means the part of charging energy covered by simultaneous
-  solar surplus rather than grid import, computed from time-aligned flows; the exact basis is
-  stated in the views and may be limited by available measurements.
-- Silence thresholds, retention of full-resolution data and downsampled resolutions are
-  configurable, with defaults chosen at planning.
+- "Solar-powered" EV charging is computed per time slice using the grid-based rule in FR-010,
+  from time-aligned flows at the finest resolution available; the basis is stated in the
+  views.
+- Silence thresholds and downsampled resolutions are configurable, with defaults chosen at
+  planning. Full-resolution retention is fixed at 2 years.
 - Cloud access credentials are provided by the household at deployment and kept outside the
   repository. The platform runs on the home server under the project constitution; specific
   tools are decided at planning.
