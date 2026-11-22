@@ -221,3 +221,41 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Claude Code local state (project skills/commands stay tracked)
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Secrets and credentials (never commit; see constitution)
+.env.*
+!.env.example
+secrets.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime data of the containers (lives on mapped volumes on the NAS, not in git)
+data/
+volumes/
+influxdb/data/
+influxdb/meta/
+grafana/data/
+grafana/plugins/
+homeassistant/.storage/
+homeassistant/.cloud/
+homeassistant/home-assistant_v2.db*
+homeassistant/home-assistant.log*
+homeassistant/*.db
+homeassistant/*.db-shm
+homeassistant/*.db-wal
+homeassistant/deps/
+homeassistant/tts/
+backups/
