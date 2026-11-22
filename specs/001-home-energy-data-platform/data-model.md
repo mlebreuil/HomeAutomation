@@ -1,0 +1,63 @@
+# Data Model: Home Energy Data Platform
+
+Storage is time-series (InfluxDB). Names below are the contract; see
+[contracts/influxdb-schema.md](contracts/influxdb-schema.md) for tags and fields.
+
+## Entities
+
+### Device
+- **Fields**: `device` (id: `zappi`, `harvi`), `type`, `phases` (1 or 3), `serial`
+  (anonymised in the repo), `last_seen`, `status` (`reporting`, `silent`, `access_problem`).
+- **Identity**: device id is unique. Created from discovery output; not user-editable.
+
+### Measurement (point in `energy_raw`)
+- **Tags**: `device`, `quantity` (`grid_import`, `grid_export`, `generation`, `house_consumption`,
+  `ev_charge`, `voltage`, `current`), `phase` (`1`,`2`,`3`,`total`), `source` (`live`, `cloud`).
+- **Fields**: `power_w` (live) or `energy_wh` (per minute, cloud), `value_quality` (ok, estimated).
+- **Identity**: (`device`, `quantity`, `phase`, `source`, timestamp). Writing the same identity
+  again overwrites it: no duplicates after repeated backfill (FR-013).
+- **Validation**: missing values are never written as zero; invalid values are dropped and
+  counted in the `health` bucket.
+
+### Energy Flow Summary (points in `energy_hourly`, `energy_daily`, `energy_monthly`)
+- **Fields**: `production_wh`, `consumption_wh`, `import_wh`, `export_wh`, `ev_wh`,
+  `ev_solar_wh`, `ev_grid_wh`, `self_consumption_ratio`, `ev_solar_ratio`, `coverage` (share of
+  the period that had data).
+- **Rules**: computed from per-minute cloud records (research.md R3). `ev_grid_wh` is the sum
+  over minutes of `min(ev, import)`; `ev_solar_wh = ev_wh - ev_grid_wh`.
+  `self_consumption_ratio = (production - export) / production` when production > 0.
+
+### Charging Session
+- **Fields**: `start`, `end`, `energy_wh`, `solar_wh`, `solar_ratio`.
+- **Derivation**: consecutive minutes with EV charging above a small threshold, closed after
+  5 minutes of no charge. Derived by task; not entered by hand.
+
+### Collection Gap (points in `health`)
+- **Fields**: `start`, `end`, `cause` (`collector`, `connection`, `cloud`, `access`, `device`),
+  `device`, `resolved` (bool).
+- **State transitions**: `open` (silence exceeds threshold) → `closed` (data resumes) →
+  optionally `repaired` (importer filled the period from cloud history).
+
+### Health Status (current values in `health`)
+- **Fields**: `component` (`collector`, `cloud`, `zappi`, `harvi`), `state`, `last_seen`.
+
+### Backfill Run (points in `health`)
+- **Fields**: `run_id`, `kind` (`initial`, `daily_repair`), `range_start`, `range_end`,
+  `points_written`, `outcome`, `earliest_available` (from discovery).
+
+### Discovery Findings
+- A Markdown document with sample excerpts, see
+  [contracts/discovery-findings-template.md](contracts/discovery-findings-template.md).
+
+### Export
+- Not stored; produced on demand, see [contracts/export-format.md](contracts/export-format.md).
+
+## Relationships
+
+- A Device has many Measurements and many Collection Gaps.
+- Energy Flow Summaries and Charging Sessions are derived from Measurements.
+- A Backfill Run can close a Collection Gap by writing Measurements for its period.
+
+## Volume
+
+About 8 million points per device-year at full resolution; summaries are negligible.

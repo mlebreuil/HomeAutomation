@@ -1,0 +1,108 @@
+# Research: Home Energy Data Platform
+
+Items marked *(verify in discovery)* rest on general knowledge of the myenergi cloud API and
+must be confirmed by the discovery story before dependent tasks are finalised.
+
+## R1. Data source and access method
+
+- **Decision**: use the myenergi cloud API through the household's hub serial number and API
+  key. Live values come via `ha-myenergi`; per-day history comes via the cloud's history
+  endpoints used by the importer. *(verify in discovery)*
+- **Rationale**: the spec fixes the source as the myenergi cloud. The API is the same one
+  the vendor app uses and is documented by community projects; access uses the hub serial
+  and API key.
+- **Alternatives considered**: local device access (rejected: out of scope for this version);
+  screen-scraping the app (rejected: fragile and unnecessary).
+- **Open questions for discovery**: authentication scheme and expiry; whether per-phase
+  values, generation (solar) and Harvi clamp channels are exposed as separate fields; the
+  finest history resolution (believed to be 1 minute per day request); how many days or years
+  of history exist; rate limits; how the cloud's day boundaries and time zone behave.
+
+## R2. Live collection path
+
+- **Decision**: Home Assistant + `ha-myenergi` → built-in InfluxDB integration → InfluxDB.
+- **Rationale**: constitution Principle VI names both. The InfluxDB integration is configured in
+  YAML (declarative, Principle III) and writes every entity state change.
+- **Alternatives considered**: a bespoke poller (rejected: custom code without need);
+  Telegraf (rejected: extra container; no myenergi input plugin).
+- **Risk**: `ha-myenergi` is a community integration, not Home Assistant core. Mitigation:
+  vendor and pin one reviewed release in the repo; review updates quarterly.
+
+## R3. Canonical series for summaries and solar share
+
+- **Decision (default, confirmed or changed by discovery)**: daily/monthly/yearly figures and
+  the solar share are computed from the cloud's 1-minute history records (importer output),
+  because these are energy values per minute and complete after repair. Live Home Assistant
+  data is used for the "today, live" view and for health.
+- **Rationale**: both live and history paths write the same quantities, but summaries need
+  consistent per-slice energy values; minute records from the cloud match the 1-minute slice
+  used in FR-010. This also keeps a single code path for backfill and for gap repair.
+- **Alternatives considered**: summaries from Home Assistant states only (rejected: not
+  recoverable after an outage); merging both sources per query (rejected: complexity, double
+  counting risk).
+- **Solar share rule (clarification 1)**: per minute, `ev_grid = min(ev, import)`,
+  `ev_solar = ev - ev_grid`. If the Zappi and the grid import are read from the same minute
+  record, the rule is applied per record.
+
+## R4. Storage design and sizing
+
+- **Decision**: InfluxDB 2.7 line with buckets `energy_raw` (2 years), `energy_hourly`,
+  `energy_daily`, `energy_monthly` (infinite), and `health` (1 year). Flux tasks downsample.
+- **Rationale**: Home Assistant's built-in integration supports InfluxDB 1.x and 2.x; 2.x
+  provides buckets with retention and tasks without extra tools (constitution: retention and
+  downsampling defined).
+- **Sizing**: about 15 fields × 525,600 minutes ≈ 8 million points per device per year before
+  compression; typically tens of MB per year on disk. Well within the DS725+ limits.
+- **Alternatives considered**: InfluxDB 3 (rejected: unsupported by the built-in integration at
+  planning time *(verify)*); Home Assistant recorder only (rejected: poor long-term history).
+
+## R5. Containers, versions, resources
+
+- **Decision**: four services in one Compose project: `homeassistant`, `influxdb`, `grafana`,
+  `importer`. All tags pinned to a specific stable version at implementation (exact tags
+  recorded in `compose/docker-compose.yml`), none privileged, memory limits per container,
+  restart policy `unless-stopped`; the importer is a scheduled job.
+- **Rationale**: constitution Platform constraints.
+- **Alternatives considered**: Home Assistant OS in a VM (rejected: heavier, outside the
+  Container Manager rule).
+
+## R6. Persistence, backup, secrets
+
+- **Decision**: bind-mount volumes under one folder on the NAS shared volume (for example
+  `/volume1/docker/homeautomation/{homeassistant,influxdb,grafana,importer}`), included in the
+  household's Synology backup task. Secrets in `compose/.env` and `homeassistant/secrets.yaml`
+  (ignored by git); `.example` files list variable names only.
+- **Caveat**: InfluxDB should be backed up with its own backup command (consistent snapshot)
+  as well as with the file-level backup; planned as a scheduled task.
+
+## R7. Read-only guarantee (FR-017)
+
+- **Decision**: the importer only issues read requests; Home Assistant entities that can change
+  Zappi settings are disabled in the entity registry and never exposed on dashboards. Grafana
+  and InfluxDB have no write path back to the devices.
+- **Limitation**: the API key grants full access, so read-only behaviour is enforced by
+  design and tests (unit test asserting only GET requests), not by the vendor.
+
+## R8. Gaps and health
+
+- **Decision**: three signals are written to the `health` bucket: a collector heartbeat (from
+  Home Assistant), a cloud reachability probe, and each device's last-seen time. An InfluxDB
+  task combines them into `collection_gap` records with a cause: collector, connection, cloud,
+  access, or device.
+- **Rationale**: matches FR-007, FR-008, FR-011, FR-012 without extra tools. Silence threshold
+  is a configurable variable, default 15 minutes, with a night exception for solar fields.
+- **Alternatives considered**: external uptime monitor (rejected: out of scope for phone
+  alerts and adds a service).
+
+## R9. Dashboards, access, export
+
+- **Decision**: Grafana provisioned from repo files; anonymous Viewer role enabled for the home
+  network (clarification 3), admin login required; exports through Grafana's CSV download of
+  panels/Explore plus a documented parameterised Flux query for custom ranges
+  (contracts/export-format.md).
+- **Alternatives considered**: a custom export UI (rejected: custom code, YAGNI).
+
+## R10. Time zone and daylight saving
+
+- **Decision**: store timestamps in UTC; define days and months in the household's local time
+  zone in Flux tasks and dashboards; test the two daylight-saving transition days.

@@ -1,0 +1,129 @@
+# Implementation Plan: Home Energy Data Platform
+
+**Branch**: `001-home-energy-data-platform` | **Date**: 2026-11-22 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `/specs/001-home-energy-data-platform/spec.md`
+
+## Summary
+
+Collect myenergi (Zappi + Harvi) data from the myenergi cloud, store it at home, and expose
+dashboards, health and export. The approach follows the constitution's base stack:
+
+1. **Discovery first (story 1)**: a small read-only script explores the myenergi cloud API and
+   produces `docs/discovery/findings.md` plus anonymised samples. Its findings confirm or
+   adjust the decisions marked *(verify in discovery)* in [research.md](research.md).
+2. **Live collection**: Home Assistant with the maintained `ha-myenergi` integration, writing to
+   InfluxDB through Home Assistant's built-in InfluxDB integration (constitution Principle VI).
+3. **History and gap repair**: one small custom importer (the only custom code, justified in
+   Complexity Tracking) reads the cloud's per-day history and writes it to InfluxDB. It runs once
+   at first start (backfill) and daily afterwards (repairs gaps after outages).
+4. **Storage**: InfluxDB with a 2-year full-resolution bucket and permanent hourly/daily/monthly
+   summary buckets built by InfluxDB tasks.
+5. **Dashboards**: Grafana, provisioned from files in the repo: live/daily, monthly/yearly,
+   solar-powered EV share, health and gaps, and an explore/export view.
+
+## Technical Context
+
+**Language/Version**: Python 3.12 (importer and discovery script only); Flux (InfluxDB tasks and
+queries); YAML (Home Assistant, Compose, Grafana provisioning)
+
+**Primary Dependencies**: Home Assistant Core (pinned) + `ha-myenergi` (pinned release,
+vendored); InfluxDB 2.7 line (pinned); Grafana OSS (pinned); `httpx`, `influxdb-client`,
+`pydantic` for the importer
+
+**Storage**: InfluxDB 2.x buckets on mapped volumes on the NAS (see research.md R4)
+
+**Testing**: pytest with recorded (anonymised) API fixtures for the importer; `docker compose
+config`, Home Assistant `check_config`, `yamllint`, and Flux query tests against a throwaway
+InfluxDB for the solar-share and gap queries
+
+**Target Platform**: Synology DS725+ (x86-64, DSM, Container Manager, Docker Compose)
+
+**Project Type**: Infrastructure/configuration repository with one small Python service
+(containerised stack, not a conventional application)
+
+**Performance Goals**: live data visible within the cloud's refresh interval (found in discovery);
+dashboards load in a few seconds for 1 year of daily data; 1 year export under 1 minute (SC-008)
+
+**Constraints**: only the myenergi cloud as data source; cloud rate limits (found in discovery);
+read-only toward devices; no secrets in the repo; LAN-only access; DS725+ CPU/RAM/disk limits;
+non-privileged containers; pinned image tags
+
+**Scale/Scope**: one site, two devices; roughly 15 measurements at 1-minute resolution, about
+8 million points per year at full resolution, well within NAS limits (research.md R4)
+
+## Constitution Check
+
+*GATE: passes with the justified items recorded in Complexity Tracking. Re-checked after design.*
+
+| Principle / constraint | Status | Notes |
+|---|---|---|
+| I. Local-first | Pass with note | Monitoring is not a core automation. Collection depends on the myenergi cloud and is explicitly **non-essential** (read-only analytics); storage and dashboards stay local and work offline. Local-fallback is deferred to a later feature. |
+| II. Safe failure | Pass | No actuators are controlled. FR-017 is met by using read-only calls in the importer and by not exposing `ha-myenergi` control entities (research.md R7). |
+| III. Declarative config | Pass with risk | Everything is files except the `ha-myenergi` config entry, which is created through Home Assistant's UI (see Complexity Tracking). |
+| IV. Test & validate | Pass | Test strategy in Technical Context; validation steps in [quickstart.md](quickstart.md). |
+| V. Simplicity & observability | Pass | One extra container (importer), justified. Health view and logs answer "why is there a gap?". |
+| VI. Maintained integrations | Pass with justification | `ha-myenergi` and the built-in InfluxDB integration are used. Custom importer needed because no maintained integration backfills vendor history. |
+| Platform: Docker/Compose, pinned tags, no privileged | Pass | See research.md R5, R6. |
+| Platform: resources, retention/downsampling | Pass | 2-year full-resolution retention, permanent summaries, per-container limits. |
+| Platform: persistence and backup | Pass | All data on mapped volumes under one shared folder covered by Synology backup. |
+| Security: secrets outside VCS | Pass | `.env`/`secrets.yaml` ignored; `.env.example` committed. |
+| Security: network-exposed services require authentication | **Deviation** | Clarification 3 asks for no-login viewing on the home network. Recorded in Complexity Tracking. |
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/001-home-energy-data-platform/
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── contracts/
+│   ├── influxdb-schema.md
+│   ├── export-format.md
+│   └── discovery-findings-template.md
+└── tasks.md              # created later by /speckit-tasks
+```
+
+### Source Code (repository root)
+
+```text
+compose/
+├── docker-compose.yml        # all services, pinned tags, limits, volumes
+└── .env.example              # variable names only (no values)
+homeassistant/
+├── configuration.yaml        # influxdb: block, recorder exclusions
+├── packages/myenergi.yaml    # helper sensors (cloud reachability, heartbeat)
+├── secrets.yaml.example
+└── custom_components/myenergi/   # vendored, pinned ha-myenergi release
+influxdb/
+├── init/                     # bucket and retention setup
+└── tasks/                    # Flux tasks: downsampling, solar share, gap detection
+grafana/
+├── provisioning/{datasources,dashboards}/
+└── dashboards/               # JSON dashboards
+importer/
+├── pyproject.toml
+├── src/myenergi_importer/    # discovery, backfill, daily repair
+└── tests/{unit,integration,fixtures}/
+docs/
+└── discovery/
+    ├── findings.md           # discovery output (story 1)
+    └── samples/              # anonymised excerpts only
+```
+
+**Structure Decision**: an infrastructure repository. Compose, Home Assistant, InfluxDB and
+Grafana configuration live in top-level folders named after the service; the only source code is
+the `importer/` Python package, which also hosts the discovery script. Raw, un-anonymised
+samples are written to a folder outside the repository on the NAS.
+
+## Complexity Tracking
+
+| Violation / risk | Why needed | Simpler alternative rejected because |
+|---|---|---|
+| Custom importer (Principle VI) | The spec needs discovery and backfill of cloud history; `ha-myenergi` only polls current values and does not import history. | Using only `ha-myenergi` leaves no history before go-live and no way to repair outage gaps (FR-013, FR-016). |
+| `ha-myenergi` config entry created in the UI (Principle III) | The integration is configured through a config flow, not YAML. | A YAML-only alternative would be custom code. Mitigation: steps documented in quickstart; `.storage` is on a backed-up volume; entities excluded from controls are listed in the repo. |
+| Grafana anonymous read-only viewer, no login (Security: network-exposed services require authentication) | Clarification 3: anyone on the home network can view and export without a login. | Requiring login contradicts the clarified requirement. Mitigations: viewer role is read-only, admin and InfluxDB and Home Assistant still require authentication, LAN-only (no port forwarding), FR-021. Needs the household's explicit acceptance since the constitution is unchanged. |
+| Importer as an additional container (Principle V) | Runs scheduled jobs and one-shot backfill without adding code into Home Assistant. | Running it inside Home Assistant would create custom-integration code with a larger maintenance burden. |
