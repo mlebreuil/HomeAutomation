@@ -38,21 +38,18 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-**Purpose**: Stack that every story needs. No story work before this is complete.
+**Purpose**: Stack that every story needs. No story work before this is complete. Schema-dependent importer code is deferred to the post-discovery foundation.
 
 - [ ] T006 Write `compose/docker-compose.yml` with services `influxdb`, `grafana`, `homeassistant` and an `importer` job: pinned stable image tags, `restart: unless-stopped`, memory limits, no `privileged`, bind mounts under the NAS volume root (research.md R5, R6), env from `compose/.env`
 - [ ] T007 [P] Write `influxdb/init/setup-buckets.sh` creating buckets `energy_raw` (2 years), `energy_hourly`, `energy_daily`, `energy_monthly` (infinite) and `health` (1 year) per `contracts/influxdb-schema.md`, and per-consumer scoped tokens (Home Assistant and importer write; Grafana read)
 - [ ] T008 [P] Write `grafana/provisioning/datasources/influxdb.yaml` pointing at InfluxDB (Flux) using the Grafana read token from environment
 - [ ] T009 [P] Write `grafana/provisioning/dashboards/dashboards.yaml` provider loading `grafana/dashboards/`, disable anonymous access in the Grafana service environment in `compose/docker-compose.yml`, and provision a read-only Viewer account whose password comes from `compose/.env` (FR-021)
 - [ ] T010 Write `homeassistant/configuration.yaml` with the `influxdb:` block (InfluxDB 2.x, token from `!secret`, bucket `energy_raw`) and recorder defaults
-- [ ] T011 Define shared importer models in `importer/src/myenergi_importer/models.py` using pydantic for `Measurement` per data-model.md (`Measurement.quantity`, `Measurement.phase`, `Measurement.source` allowed values; missing values never written as zero)
-- [ ] T012 Define the Device registry in `importer/src/myenergi_importer/devices.py` and write `Device` records to `health` per data-model.md Device.device, Device.type, Device.phases (1 or 3), Device.last_seen and Device.status
-- [ ] T013 [P] Write the InfluxDB writer in `importer/src/myenergi_importer/influx.py` writing to `energy_raw` and `health` with the identity (`Measurement` tags + timestamp) so rewrites overwrite (data-model.md Measurement identity)
-- [ ] T014 [P] Write config loading in `importer/src/myenergi_importer/config.py` reading settings and secrets from environment only
-- [ ] T015 Write `importer/Dockerfile` (pinned Python base tag, non-root user) and wire it into `compose/docker-compose.yml` as a one-shot/scheduled service
-- [ ] T016 Verify the foundation: run `docker compose -f compose/docker-compose.yml config` and `scripts/check.sh`; fix any failure
+- [ ] T011 [P] Write config loading in `importer/src/myenergi_importer/config.py` reading settings and secrets from environment only
+- [ ] T012 Write `importer/Dockerfile` (pinned Python base tag, non-root user) and wire it into `compose/docker-compose.yml` as a one-shot/scheduled service
+- [ ] T013 Verify the foundation: run `docker compose -f compose/docker-compose.yml config` and `scripts/check.sh`; fix any failure
 
-**Checkpoint**: stack definition validates; user stories can begin.
+**Checkpoint**: stack definition validates; discovery (US1) can begin.
 
 ---
 
@@ -65,24 +62,36 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 
 ### Tests for User Story 1
 
-- [ ] T017 [P] [US1] Unit test that the discovery client sends only GET requests in `importer/tests/unit/test_readonly.py` (FR-017)
-- [ ] T018 [P] [US1] Unit test for the anonymiser (timestamps shifted, serials and identifiers removed, no credential strings) in `importer/tests/unit/test_anonymise.py` (FR-002)
+- [ ] T014 [P] [US1] Unit test that the discovery client sends only GET requests in `importer/tests/unit/test_readonly.py` (FR-017)
+- [ ] T015 [P] [US1] Unit test for the anonymiser (timestamps shifted, serials and identifiers removed, no credential strings) in `importer/tests/unit/test_anonymise.py` (FR-002)
 
 ### Implementation for User Story 1
 
-- [ ] T019 [US1] Implement the myenergi cloud client (authentication, hub discovery, GET-only) in `importer/src/myenergi_importer/client.py`
-- [ ] T020 [US1] Implement the anonymiser in `importer/src/myenergi_importer/anonymise.py`
-- [ ] T021 [US1] Implement the discovery command in `importer/src/myenergi_importer/discovery.py`: list measurements, phases, resolution, history depth, refresh behaviour and rate-limit behaviour, writing raw samples outside the repository and anonymised excerpts to `docs/discovery/samples/`
-- [ ] T022 [US1] Run discovery against the household's account (follow quickstart.md step 1) and collect raw output
-- [ ] T023 [US1] Write `docs/discovery/findings.md` following `contracts/discovery-findings-template.md`, including whether solar generation, grid import/export and EV energy are exposed
-- [ ] T024 [US1] Update `research.md` R1, R3, R4 and R8 and `data-model.md` to reflect the findings; list any spec assumption that proved wrong in `docs/discovery/findings.md`
-- [ ] T025 [US1] Run `git grep` for the API key and hub serial in the repository and confirm no matches (SC-009)
+- [ ] T016 [US1] Implement the myenergi cloud client (authentication, hub discovery, GET-only) in `importer/src/myenergi_importer/client.py`
+- [ ] T017 [US1] Implement the anonymiser in `importer/src/myenergi_importer/anonymise.py`
+- [ ] T018 [US1] Implement the discovery command in `importer/src/myenergi_importer/discovery.py`: list measurements, phases, resolution, history depth, refresh behaviour and rate-limit behaviour, writing raw samples outside the repository and anonymised excerpts to `docs/discovery/samples/`
+- [ ] T019 [US1] Run discovery against the household's account (follow quickstart.md step 1) and collect raw output
+- [ ] T020 [US1] Write `docs/discovery/findings.md` following `contracts/discovery-findings-template.md`, including whether solar generation, grid import/export and EV energy are exposed
+- [ ] T021 [US1] Update `research.md` R1, R3, R4 and R8 and `data-model.md` to reflect the findings; confirm or change the `Measurement.quantity`, `Measurement.phase` and `Measurement.resolution` values and units before the post-discovery foundation is implemented; list any spec assumption that proved wrong in `docs/discovery/findings.md`
+- [ ] T022 [US1] Run `git grep` for the API key and hub serial in the repository and confirm no matches (SC-009)
 
 **Checkpoint**: facts known; later tasks can be adjusted before building collection.
 
 ---
 
-## Phase 4: User Story 2 - See live and daily energy flows (Priority: P1)
+## Phase 4: Post-Discovery Foundation (Blocking Prerequisites)
+
+**Purpose**: Importer models, device registry and writer, built after discovery so they use the real measurements, phases, units and resolutions. No story after US1 can start before this is complete.
+
+- [ ] T023 Define shared importer models in `importer/src/myenergi_importer/models.py` using pydantic for `Measurement` per data-model.md (`Measurement.quantity`, `Measurement.phase`, `Measurement.source` allowed values; missing values never written as zero)
+- [ ] T024 Define the Device registry in `importer/src/myenergi_importer/devices.py` and write `Device` records to `health` per data-model.md Device.device, Device.type, Device.phases (1 or 3), Device.last_seen and Device.status
+- [ ] T025 [P] Write the InfluxDB writer in `importer/src/myenergi_importer/influx.py` writing to `energy_raw` and `health` with the identity (`Measurement` tags + timestamp) so rewrites overwrite (data-model.md Measurement identity)
+
+**Checkpoint**: models and writer match the discovery findings; stories can begin.
+
+---
+
+## Phase 5: User Story 2 - See live and daily energy flows (Priority: P1)
 
 **Goal**: Live collection and a daily view for the Zappi and the Harvi.
 
@@ -103,7 +112,7 @@ consumption, EV charging and solar production for both devices.
 
 ---
 
-## Phase 5: User Story 4 - Trust the data: gaps and device health (Priority: P2)
+## Phase 6: User Story 4 - Trust the data: gaps and device health (Priority: P2)
 
 **Goal**: Gaps visible with a cause, and a health view.
 
@@ -131,7 +140,7 @@ the history shows a gap, not zero.
 
 ---
 
-## Phase 6: User Story 5 - Import history from the cloud (Priority: P3)
+## Phase 7: User Story 5 - Import history from the cloud (Priority: P3)
 
 **Goal**: History before go-live, and gap repair after outages.
 
@@ -156,7 +165,7 @@ does not change point counts; totals match the vendor app within 2%.
 
 ---
 
-## Phase 7: User Story 3 - Self-consumption and solar-powered EV charging (Priority: P2)
+## Phase 8: User Story 3 - Self-consumption and solar-powered EV charging (Priority: P2)
 
 **Goal**: Monthly and yearly summaries and the solar share of EV charging.
 
@@ -183,7 +192,7 @@ of EV charging and the self-consumption rate without manual calculation.
 
 ---
 
-## Phase 8: User Story 6 - Query and export history (Priority: P3)
+## Phase 9: User Story 6 - Query and export history (Priority: P3)
 
 **Goal**: Custom queries and CSV export for what-if analysis.
 
@@ -196,7 +205,7 @@ of EV charging and the self-consumption rate without manual calculation.
 
 ---
 
-## Phase 9: Polish & Cross-Cutting Concerns
+## Phase 10: Polish & Cross-Cutting Concerns
 
 - [ ] T064 [P] Add a Flux/compose-level check that retention matches the plan (2 years raw) in `scripts/check.sh` (FR-006)
 - [ ] T065 [P] Document the backup in `docs/backup.md` (Synology backup task covering the volume root, plus a scheduled InfluxDB backup command), then test restore: restore an InfluxDB backup into a throwaway container, compare point counts for `energy_raw` with the source, confirm the Synology backup task lists the volume root, and record the result in `docs/backup.md` (FR-019, research.md R6)
@@ -208,22 +217,23 @@ of EV charging and the self-consumption rate without manual calculation.
 
 ## Dependencies & Execution Order
 
-- Setup (Phase 1) → Foundational (Phase 2) → all user stories.
-- **US1 (discovery)** goes first: its findings may change tasks in US2 to US6 (T024 updates the design documents). Re-check this file after T024.
+- Setup (Phase 1) → Foundational (Phase 2) → US1 → post-discovery foundation → other stories.
+- **US1 (discovery)** runs right after the foundation: its findings may change tasks in the post-discovery foundation and US2 to US6 (the task that updates the design documents records this). Re-check this file after it.
+- The **post-discovery foundation** (models, device registry, writer) must finish before US2, US4, US5 and US3.
 - **US2** needs the foundation; **US4** needs US2 data; **US5** needs US1's client and the foundation; **US3 requires US5** (summaries and the solar share read the per-minute cloud data, which only the importer writes); **US6** needs data from US2 or US5.
-- Execution order: Setup → Foundational → US1 → US2 → US4 → US5 → US3 → US6.
+- Execution order: Setup → Foundational → US1 → Post-discovery foundation → US2 → US4 → US5 → US3 → US6.
 - Within a story: tests → implementation → verification.
 
 ## Parallel Opportunities
 
 - Setup: T003, T004, T005 together.
-- Foundational: T007, T008, T009 together; then T013, T014 together.
-- US1: T017 and T018 together. US3: T050, T051, T054, T055. US5: T042, T043, T044. US6: T060, T061.
-- After T024, US2 (T026 to T032) and US5 code (T042 to T047) can proceed in parallel by different people or sessions.
+- Foundational: T007, T008, T009 and T011 together. Post-discovery foundation: the writer (T025) can start once the models (T023) exist.
+- US1: T014 and T015 together. US3: T050, T051, T054, T055. US5: T042, T043, T044. US6: T060, T061.
+- After the post-discovery foundation (T025), US2 (T026 to T032) and US5 code (T042 to T047) can proceed in parallel by different people or sessions.
 
 ## Implementation Strategy
 
-- **MVP**: Phases 1, 2 and 3 (discovery) deliver the first verified facts. The first usable
+- **MVP**: Setup, Foundational and US1 (discovery) deliver the first verified facts. The first usable
   increment is MVP + US2 (live dashboard).
 - **Incremental delivery**: add US4 (trust), then US3 (answers), then US5 (history), then US6.
 - Stop after each checkpoint and validate with the matching quickstart step.
