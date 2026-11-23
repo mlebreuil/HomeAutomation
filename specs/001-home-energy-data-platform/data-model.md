@@ -7,7 +7,7 @@ Storage is time-series (InfluxDB). Names below are the contract; see
 
 ### Device
 - **Fields**: `device` (id: `zappi`, `harvi`), `type`, `phases` (1 or 3), `serial`
-  (anonymised in the repo), `last_seen`, `status` (`reporting`, `silent`, `access_problem`).
+  (anonymised in the repo), `last_seen`, `status` (`reporting`, `silent`, `access_problem`, `unknown`).
 - **Identity**: device id is unique. Created from discovery output; not user-editable.
 
 ### Measurement (point in `energy_raw`)
@@ -41,10 +41,16 @@ Storage is time-series (InfluxDB). Names below are the contract; see
 
 ### Health Status (current values in `health`)
 - **Fields**: `component` (`collector`, `cloud`, `zappi`, `harvi`, `storage`), `state`, `last_seen`.
+- **State values**: `reporting` (data arrived within the silence threshold), `silent` (no data
+  for longer than the threshold; the cause is in Collection Gap.cause), `access_problem` (the
+  cloud refused access), `unknown` (no data yet, for example just after a restart).
 
 ### Backfill Run (points in `health`)
 - **Fields**: `run_id`, `kind` (`initial`, `daily_repair`), `range_start`, `range_end`,
-  `points_written`, `outcome`, `earliest_available` (from discovery).
+  `points_written`, `outcome` (`complete`, `partial`, `failed`), `earliest_available` (from discovery).
+- **Outcome values**: `complete` (whole requested range imported), `partial` (stopped early,
+  for example by a rate limit; the next run resumes it), `failed` (nothing usable imported; the
+  error is logged).
 
 ### Discovery Findings
 - A Markdown document with sample excerpts, see
