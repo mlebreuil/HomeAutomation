@@ -6,13 +6,15 @@
 | `energy_hourly` | infinite | Hourly summaries |
 | `energy_daily` | infinite | Daily summaries (local-time days) |
 | `energy_monthly` | infinite | Monthly summaries (local-time months) |
-| `health` | 1 year | Heartbeat, reachability, last-seen, gaps, backfill runs |
+| `health` | 1 year | Derived health results (gaps, status), device records and backfill runs |
 
 ## Measurements
 
 - `ha_native` (written by Home Assistant's InfluxDB integration): tag `entity_id`, field `value`;
-  myenergi entities only. `myenergi_live` is produced from it by the normalisation task using
-  `influxdb/tasks/entity-map.csv`.
+  myenergi entities and the health probe entities. `myenergi_live` is produced from the myenergi
+  entities by the normalisation task using `influxdb/tasks/entity-map.csv`; the probe entities
+  are read directly by the gap-detection and health-status tasks through
+  `influxdb/tasks/probe-map.csv` (entity_id → component).
 - `myenergi_minute` (source = cloud): tags `device`, `quantity`, `phase`, `source`; fields
   `energy_wh`, `resolution`.
 - `myenergi_live` (source = live): tags `device`, `quantity`, `phase`, `source`; fields `power_w`, `resolution` (= `live`).

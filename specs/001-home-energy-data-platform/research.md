@@ -101,6 +101,9 @@ must be confirmed by the discovery story before dependent tasks are finalised.
   - `cloud`: the internet probe passes but the myenergi cloud is unreachable;
   - `access`: the cloud is reachable but the API key is refused (entities unavailable);
   - `device`: the cloud and access are fine but a device's last-seen time is stale.
+  The probe signals are recorded as `ha_native` points (Home Assistant's integration writes to
+  one bucket) and read by the tasks through `influxdb/tasks/probe-map.csv`; results are written
+  to the `health` bucket.
   Gaps are derived from the live series and these signals, not from the cloud
   minute series; the importer later marks them `repaired` when cloud minute data fills the period.
   Storage free space (FR-022) is read with Home Assistant's built-in
