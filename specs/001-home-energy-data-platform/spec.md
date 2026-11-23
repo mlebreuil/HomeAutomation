@@ -259,8 +259,9 @@ the file opens in a spreadsheet with correct values.
 
 - **Device**: A myenergi unit (Zappi, Harvi). Attributes: name, type, phase count,
   last-reported time, status.
-- **Measurement**: A timestamped value: quantity (power, energy, voltage, current), phase or
-  total, value, unit, resolution.
+- **Measurement**: A timestamped value: quantity (solar production, grid import, grid export,
+  house consumption, EV charging), kind (power or energy), phase or total, value, unit,
+  resolution.
 - **Energy Flow Summary**: Aggregated figures for a period: consumption, import, export,
   EV charging energy, solar-powered EV energy, production and self-consumption rate.
 - **Charging Session**: A period of EV charging with start, end, energy delivered and solar
