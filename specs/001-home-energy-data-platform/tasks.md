@@ -120,10 +120,11 @@ the history shows a gap, not zero.
 - [ ] T033 [P] [US4] Add heartbeat and cloud reachability sensors in `homeassistant/packages/health.yaml` writing to the `health` bucket
 - [ ] T034 [US4] Write the Flux task `influxdb/tasks/gap-detection.flux` producing `collection_gap` records with `cause` (data-model.md Collection Gap.cause) and `state` (data-model.md Collection Gap.state) using the configurable silence threshold (default 15 minutes) and a night exception for solar fields
 - [ ] T035 [US4] Write the Flux task `influxdb/tasks/health-status.flux` producing `health_status` per component (data-model.md Health Status.state, Device.status)
-- [ ] T036 [US4] Detect access problems in the importer client and write them to `health` in `importer/src/myenergi_importer/client.py` and `importer/src/myenergi_importer/influx.py` (cause `access`)
-- [ ] T037 [US4] Build the dashboard "Health & gaps" in `grafana/dashboards/health-gaps.json` showing current state, last reported times, gap list with causes, and the gap rendered as gaps (not zero) in time series
-- [ ] T038 [US4] Set the Grafana time-series panels in `grafana/dashboards/live-daily.json` so missing data is shown as a gap (no null-as-zero) (FR-007)
-- [ ] T039 [US4] Verify by blocking the NAS internet access for 20 minutes: gap appears with cause, health flags within 15 minutes (SC-005)
+- [ ] T036 [US4] Mount the NAS data volume read-only in the `homeassistant` service in `compose/docker-compose.yml`, configure `systemmonitor` for that path in `homeassistant/packages/health.yaml`, add a `storage` component to `influxdb/tasks/health-status.flux` (data-model.md Health Status.component), and add a free-space panel with the 15% warning threshold to `grafana/dashboards/health-gaps.json` (FR-022, SC-011)
+- [ ] T037 [US4] Detect access problems in the importer client and write them to `health` in `importer/src/myenergi_importer/client.py` and `importer/src/myenergi_importer/influx.py` (cause `access`)
+- [ ] T038 [US4] Build the dashboard "Health & gaps" in `grafana/dashboards/health-gaps.json` showing current state, last reported times, gap list with causes, and the gap rendered as gaps (not zero) in time series
+- [ ] T039 [US4] Set the Grafana time-series panels in `grafana/dashboards/live-daily.json` so missing data is shown as a gap (no null-as-zero) (FR-007)
+- [ ] T040 [US4] Verify by blocking the NAS internet access for 20 minutes: gap appears with cause, health flags within 15 minutes (SC-005)
 
 **Checkpoint**: gaps and health trustworthy.
 
@@ -138,16 +139,16 @@ does not change point counts; totals match the vendor app within 2%.
 
 ### Tests for User Story 5
 
-- [ ] T040 [P] [US5] Unit test for parsing recorded cloud day records into measurements in `importer/tests/unit/test_parse_history.py` using fixtures in `importer/tests/fixtures/`
-- [ ] T041 [P] [US5] Unit test for rate-limit handling and resumable progress in `importer/tests/unit/test_ratelimit.py` (FR-013)
-- [ ] T042 [P] [US5] Integration test for idempotent import (run twice, same point count) against a throwaway InfluxDB in `importer/tests/integration/test_idempotent.py`
+- [ ] T041 [P] [US5] Unit test for parsing recorded cloud day records into measurements in `importer/tests/unit/test_parse_history.py` using fixtures in `importer/tests/fixtures/`
+- [ ] T042 [P] [US5] Unit test for rate-limit handling and resumable progress in `importer/tests/unit/test_ratelimit.py` (FR-013)
+- [ ] T043 [P] [US5] Integration test for idempotent import (run twice, same point count) against a throwaway InfluxDB in `importer/tests/integration/test_idempotent.py`
 
 ### Implementation for User Story 5
 
-- [ ] T043 [US5] Implement the history parser in `importer/src/myenergi_importer/history.py` mapping cloud fields to `Measurement` (`Measurement.quantity`, `Measurement.phase`, `Measurement.source` = `cloud`) with unit conversion found in discovery, and set `Measurement.resolution` (data-model.md Measurement.resolution) for each record
-- [ ] T044 [US5] Implement the backfill command in `importer/src/myenergi_importer/backfill.py` iterating days from the earliest available date, respecting the rate limit, resumable, writing a `backfill_run` record (data-model.md Backfill Run.kind, Backfill Run.outcome)
-- [ ] T045 [US5] Implement the daily repair command in `importer/src/myenergi_importer/repair.py` re-reading the last 7 days (configurable) and filling gaps, setting matching `Collection Gap.state` to `repaired` (data-model.md Collection Gap.state), and schedule it in `compose/docker-compose.yml`
-- [ ] T046 [US5] Run the initial backfill, compare monthly totals with the myenergi app (within 2%, SC-007) and rerun to confirm no duplicates
+- [ ] T044 [US5] Implement the history parser in `importer/src/myenergi_importer/history.py` mapping cloud fields to `Measurement` (`Measurement.quantity`, `Measurement.phase`, `Measurement.source` = `cloud`) with unit conversion found in discovery, and set `Measurement.resolution` (data-model.md Measurement.resolution) for each record
+- [ ] T045 [US5] Implement the backfill command in `importer/src/myenergi_importer/backfill.py` iterating days from the earliest available date, respecting the rate limit, resumable, writing a `backfill_run` record (data-model.md Backfill Run.kind, Backfill Run.outcome)
+- [ ] T046 [US5] Implement the daily repair command in `importer/src/myenergi_importer/repair.py` re-reading the last 7 days (configurable) and filling gaps, setting matching `Collection Gap.state` to `repaired` (data-model.md Collection Gap.state), and schedule it in `compose/docker-compose.yml`
+- [ ] T047 [US5] Run the initial backfill, compare monthly totals with the myenergi app (within 2%, SC-007) and rerun to confirm no duplicates
 
 **Checkpoint**: full history available; outages repairable (SC-010).
 
@@ -162,19 +163,19 @@ of EV charging and the self-consumption rate without manual calculation.
 
 ### Tests for User Story 3
 
-- [ ] T047 [P] [US3] Flux test for the solar-share rule (`ev_grid = min(ev, import)` per minute; no grid import is 100% solar) in `influxdb/tasks/tests/solar_share_test.flux`
-- [ ] T048 [P] [US3] Flux test for daylight-saving days (spring and autumn transitions keep correct daily totals) in `influxdb/tasks/tests/dst_test.flux` (FR-020)
+- [ ] T048 [P] [US3] Flux test for the solar-share rule (`ev_grid = min(ev, import)` per minute; no grid import is 100% solar) in `influxdb/tasks/tests/solar_share_test.flux`
+- [ ] T049 [P] [US3] Flux test for daylight-saving days (spring and autumn transitions keep correct daily totals) in `influxdb/tasks/tests/dst_test.flux` (FR-020)
 
 ### Implementation for User Story 3
 
-- [ ] T049 [US3] Write the Flux task `influxdb/tasks/downsample-hourly.flux` computing hourly summaries into `energy_hourly` per data-model.md Energy Flow Summary.production_wh, Energy Flow Summary.consumption_wh, Energy Flow Summary.import_wh, Energy Flow Summary.export_wh, Energy Flow Summary.ev_wh and Energy Flow Summary.coverage
-- [ ] T050 [US3] Write the Flux task `influxdb/tasks/downsample-daily.flux` for local-time days into `energy_daily` per data-model.md Energy Flow Summary.self_consumption_ratio, Energy Flow Summary.ev_solar_wh, Energy Flow Summary.ev_grid_wh and Energy Flow Summary.ev_solar_ratio
-- [ ] T051 [P] [US3] Write the Flux task `influxdb/tasks/downsample-monthly.flux` for local-time months into `energy_monthly`
-- [ ] T052 [P] [US3] Write the Flux task `influxdb/tasks/charging-sessions.flux` deriving sessions per data-model.md Charging Session.start, Charging Session.end, Charging Session.energy_wh, Charging Session.solar_wh and Charging Session.solar_ratio, using the 100 W charging threshold and 5-minute close rule from data-model.md Charging Session
-- [ ] T053 [US3] Build the dashboard "Monthly & yearly" in `grafana/dashboards/monthly-yearly.json` with production, consumption, import, export, self-consumption rate, EV energy and solar-powered EV share (amount and percentage), stating the calculation basis (FR-010)
-- [ ] T054 [US3] Register the tasks in InfluxDB via `influxdb/init/setup-tasks.sh` and run them against existing data
-- [ ] T055 [US3] Mark imported coarser history distinguishably through `Measurement.resolution` (data-model.md Measurement.resolution) and show the earliest available date (data-model.md Backfill Run.earliest_available) on the "Monthly & yearly" dashboard in `grafana/dashboards/monthly-yearly.json`
-- [ ] T056 [US3] Verify: read the solar-powered share for the last full month in under one minute (SC-004)
+- [ ] T050 [US3] Write the Flux task `influxdb/tasks/downsample-hourly.flux` computing hourly summaries into `energy_hourly` per data-model.md Energy Flow Summary.production_wh, Energy Flow Summary.consumption_wh, Energy Flow Summary.import_wh, Energy Flow Summary.export_wh, Energy Flow Summary.ev_wh and Energy Flow Summary.coverage
+- [ ] T051 [US3] Write the Flux task `influxdb/tasks/downsample-daily.flux` for local-time days into `energy_daily` per data-model.md Energy Flow Summary.self_consumption_ratio, Energy Flow Summary.ev_solar_wh, Energy Flow Summary.ev_grid_wh and Energy Flow Summary.ev_solar_ratio
+- [ ] T052 [P] [US3] Write the Flux task `influxdb/tasks/downsample-monthly.flux` for local-time months into `energy_monthly`
+- [ ] T053 [P] [US3] Write the Flux task `influxdb/tasks/charging-sessions.flux` deriving sessions per data-model.md Charging Session.start, Charging Session.end, Charging Session.energy_wh, Charging Session.solar_wh and Charging Session.solar_ratio, using the 100 W charging threshold and 5-minute close rule from data-model.md Charging Session
+- [ ] T054 [US3] Build the dashboard "Monthly & yearly" in `grafana/dashboards/monthly-yearly.json` with production, consumption, import, export, self-consumption rate, EV energy and solar-powered EV share (amount and percentage), stating the calculation basis (FR-010)
+- [ ] T055 [US3] Register the tasks in InfluxDB via `influxdb/init/setup-tasks.sh` and run them against existing data
+- [ ] T056 [US3] Mark imported coarser history distinguishably through `Measurement.resolution` (data-model.md Measurement.resolution) and show the earliest available date (data-model.md Backfill Run.earliest_available) on the "Monthly & yearly" dashboard in `grafana/dashboards/monthly-yearly.json`
+- [ ] T057 [US3] Verify: read the solar-powered share for the last full month in under one minute (SC-004)
 
 **Checkpoint**: core analysis answers are available.
 
@@ -186,20 +187,20 @@ of EV charging and the self-consumption rate without manual calculation.
 
 **Independent Test**: export one year of daily data and open it correctly in a spreadsheet.
 
-- [ ] T057 [P] [US6] Build the dashboard "Explore & export" in `grafana/dashboards/explore-export.json` with variables for date range, quantities and resolution (minute, hour, day, month)
-- [ ] T058 [P] [US6] Write the parameterised export Flux query in `influxdb/tasks/export-query.flux` producing the columns defined in `contracts/export-format.md` (missing values as empty, never zero)
-- [ ] T059 [US6] Document how to export and run what-if analysis (for example adding a battery) in `docs/export-and-analysis.md`
-- [ ] T060 [US6] Verify: export one year of daily data in under one minute and open it in a spreadsheet (SC-008)
+- [ ] T058 [P] [US6] Build the dashboard "Explore & export" in `grafana/dashboards/explore-export.json` with variables for date range, quantities and resolution (minute, hour, day, month)
+- [ ] T059 [P] [US6] Write the parameterised export Flux query in `influxdb/tasks/export-query.flux` producing the columns defined in `contracts/export-format.md` (missing values as empty, never zero)
+- [ ] T060 [US6] Document how to export and run what-if analysis (for example adding a battery) in `docs/export-and-analysis.md`
+- [ ] T061 [US6] Verify: export one year of daily data in under one minute and open it in a spreadsheet (SC-008)
 
 ---
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T061 [P] Add a Flux/compose-level check that retention matches the plan (2 years raw) in `scripts/check.sh` (FR-006)
-- [ ] T062 [P] Document the backup: Synology backup task covering the volume root and a scheduled InfluxDB backup command in `docs/backup.md` (FR-019, research.md R6)
-- [ ] T063 [P] Document the device inventory and automation intent (constitution Development Workflow) in `docs/inventory.md`
-- [ ] T064 Run the full quickstart validation (`specs/001-home-energy-data-platform/quickstart.md`) and record the results of SC-001 to SC-010 in `docs/validation-results.md`
-- [ ] T065 Review the plan's Complexity Tracking items (setup script for the integration, custom importer) and record the household's acceptance in `docs/decisions.md`
+- [ ] T062 [P] Add a Flux/compose-level check that retention matches the plan (2 years raw) in `scripts/check.sh` (FR-006)
+- [ ] T063 [P] Document the backup: Synology backup task covering the volume root and a scheduled InfluxDB backup command in `docs/backup.md` (FR-019, research.md R6)
+- [ ] T064 [P] Document the device inventory and automation intent (constitution Development Workflow) in `docs/inventory.md`
+- [ ] T065 Run the full quickstart validation (`specs/001-home-energy-data-platform/quickstart.md`) and record the results of SC-001 to SC-010 in `docs/validation-results.md`
+- [ ] T066 Review the plan's Complexity Tracking items (setup script for the integration, custom importer) and record the household's acceptance in `docs/decisions.md`
 
 ---
 
@@ -215,8 +216,8 @@ of EV charging and the self-consumption rate without manual calculation.
 
 - Setup: T003, T004, T005 together.
 - Foundational: T007, T008, T009 together; then T013, T014 together.
-- US1: T017 and T018 together. US3: T047, T048, T051, T052. US5: T040, T041, T042. US6: T057, T058.
-- After T024, US2 (T026 to T031) and US5 code (T040 to T045) can proceed in parallel by different people or sessions.
+- US1: T017 and T018 together. US3: T048, T049, T052, T053. US5: T041, T042, T043. US6: T058, T059.
+- After T024, US2 (T026 to T031) and US5 code (T041 to T046) can proceed in parallel by different people or sessions.
 
 ## Implementation Strategy
 

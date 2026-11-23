@@ -40,7 +40,7 @@ Storage is time-series (InfluxDB). Names below are the contract; see
   optionally `repaired` (importer filled the period from cloud history).
 
 ### Health Status (current values in `health`)
-- **Fields**: `component` (`collector`, `cloud`, `zappi`, `harvi`), `state`, `last_seen`.
+- **Fields**: `component` (`collector`, `cloud`, `zappi`, `harvi`, `storage`), `state`, `last_seen`.
 
 ### Backfill Run (points in `health`)
 - **Fields**: `run_id`, `kind` (`initial`, `daily_repair`), `range_start`, `range_end`,

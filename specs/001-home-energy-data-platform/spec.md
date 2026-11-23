@@ -251,6 +251,9 @@ the file opens in a spreadsheet with correct values.
 - **FR-021**: The dashboards, queries and exports MUST be available to household members on
   the home network through a shared read-only viewer account, and MUST NOT be reachable from
   outside the home network. Changing data or settings MUST require a separate admin login.
+- **FR-022**: The health view MUST show the free space of the data storage and MUST flag a
+  warning when less than 15% is free (threshold configurable), so storage problems are visible
+  before collection is affected.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -295,6 +298,8 @@ the file opens in a spreadsheet with correct values.
 - **SC-009**: A review of the repository finds no credentials or secrets.
 - **SC-010**: After a connection outage of up to a day, history is complete again for the
   outage period within a day of recovery, to the extent the cloud still holds the data.
+- **SC-011**: When free space drops below the threshold, the health view shows a warning within
+  1 hour.
 
 ## Assumptions
 
