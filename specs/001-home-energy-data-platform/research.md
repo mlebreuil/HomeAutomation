@@ -25,6 +25,8 @@ must be confirmed by the discovery story before dependent tasks are finalised.
   YAML (declarative, Principle III) and writes every entity state change.
 - **Alternatives considered**: a bespoke poller (rejected: custom code without need);
   Telegraf (rejected: extra container; no myenergi input plugin).
+- **Polling interval**: set from the discovery findings (`docs/discovery/findings.md`), as the
+  shortest interval that is safe under the cloud's rate limits (FR-004); not hard-coded.
 - **Risk**: `ha-myenergi` is a community integration, not Home Assistant core. Mitigation:
   vendor and pin one reviewed release in the repo; review updates quarterly.
 
