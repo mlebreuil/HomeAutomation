@@ -183,7 +183,7 @@ of EV charging and the self-consumption rate without manual calculation.
 
 ### Implementation for User Story 3
 
-- [ ] T056 [US3] Write the Flux task `influxdb/tasks/downsample-hourly.flux` computing hourly summaries into `energy_hourly` per data-model.md Energy Flow Summary.production_wh, Energy Flow Summary.consumption_wh, Energy Flow Summary.import_wh, Energy Flow Summary.export_wh, Energy Flow Summary.ev_wh and Energy Flow Summary.coverage
+- [ ] T056 [US3] Write the Flux task `influxdb/tasks/downsample-hourly.flux` computing hourly summaries into `energy_hourly` with every field of data-model.md Energy Flow Summary (Energy Flow Summary.production_wh, Energy Flow Summary.consumption_wh, Energy Flow Summary.import_wh, Energy Flow Summary.export_wh, Energy Flow Summary.ev_wh, Energy Flow Summary.ev_solar_wh, Energy Flow Summary.ev_grid_wh, Energy Flow Summary.self_consumption_ratio, Energy Flow Summary.ev_solar_ratio and Energy Flow Summary.coverage), computed from the per-minute records
 - [ ] T057 [US3] Write the Flux task `influxdb/tasks/downsample-daily.flux` for local-time days into `energy_daily` per data-model.md Energy Flow Summary.self_consumption_ratio, Energy Flow Summary.ev_solar_wh, Energy Flow Summary.ev_grid_wh and Energy Flow Summary.ev_solar_ratio
 - [ ] T058 [P] [US3] Write the Flux task `influxdb/tasks/downsample-monthly.flux` for local-time months into `energy_monthly`, computing the ratios from the summed energies of the month (production, export, EV energy and EV solar energy), never by averaging daily ratios (data-model.md Energy Flow Summary.self_consumption_ratio, Energy Flow Summary.ev_solar_ratio)
 - [ ] T059 [US3] Build the dashboard "Monthly & yearly" in `grafana/dashboards/monthly-yearly.json` with production, consumption, import, export, self-consumption rate, EV energy and solar-powered EV share (amount and percentage), stating the calculation basis (FR-010)
@@ -212,7 +212,7 @@ of EV charging and the self-consumption rate without manual calculation.
 
 - [ ] T067 [P] Add a Flux/compose-level check that retention matches the plan (2 years raw) in `scripts/check.sh` (FR-006)
 - [ ] T068 [P] Document the backup in `docs/backup.md` (Synology backup task covering the volume root, plus a scheduled InfluxDB backup command), then test restore: restore an InfluxDB backup into a throwaway container, compare point counts for `energy_raw` with the source, confirm the Synology backup task lists the volume root, and record the result in `docs/backup.md` (FR-019, research.md R6)
-- [ ] T069 [P] Document the device inventory and automation intent (constitution Development Workflow) in `docs/inventory.md`
+- [ ] T069 [P] Document the device inventory and automation intent (constitution Development Workflow) in `docs/inventory.md`, including a quarterly review of the vendored `ha-myenergi` release, the pinned image tags and device firmware (constitution Security; research.md R2)
 - [ ] T070 Run the full quickstart validation (`specs/001-home-energy-data-platform/quickstart.md`) and record the results of SC-001 to SC-011 in `docs/validation-results.md`
 - [ ] T071 Review the plan's Complexity Tracking items (setup script for the integration, custom importer) and record the household's acceptance in `docs/decisions.md`
 

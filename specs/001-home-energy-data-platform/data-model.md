@@ -39,7 +39,7 @@ Storage is time-series (InfluxDB). Names below are the contract; see
 - **State transitions**: `open` (silence exceeds threshold) → `closed` (data resumes) →
   optionally `repaired` (importer filled the period from cloud history).
 - **Derivation**: gaps are opened from the live series and the health signals (collector
-  heartbeat, cloud reachability, device last-seen), and closed when live data resumes. A gap
+  heartbeat, internet probe, cloud reachability, API-access sensor, device last-seen), and closed when live data resumes. A gap
   becomes `repaired` only when per-minute cloud data exists for the whole period; the live view
   still shows the period as a gap, and only the summaries use the repaired data. A gap stays
   unrepaired if the cloud no longer holds the data (an explained gap, SC-003).

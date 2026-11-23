@@ -106,7 +106,8 @@ homeassistant/
 └── custom_components/myenergi/   # vendored, pinned ha-myenergi release
 influxdb/
 ├── init/                     # setup-buckets.sh, setup-tasks.sh
-├── tasks/                    # Flux tasks: downsampling, solar share, gap detection
+├── tasks/                    # Flux tasks (downsampling, solar share, normalisation, gap detection,
+                              # health status) plus entity-map.csv and probe-map.csv
 └── tasks/tests/              # Flux tests (gap detection, solar share, daylight saving)
 grafana/
 ├── provisioning/{datasources,dashboards}/
