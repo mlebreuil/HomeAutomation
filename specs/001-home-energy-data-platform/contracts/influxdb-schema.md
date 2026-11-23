@@ -26,3 +26,5 @@
 - Units are in field names (`_w`, `_wh`); percentages are ratios 0..1.
 - Tokens are scoped per consumer: Home Assistant (write `energy_raw`, `health`), importer
   (write `energy_raw`, `health`), Grafana (read all).
+- Flux tasks use a dedicated `tasks` token (read `energy_raw` and `health`; write `energy_hourly`,
+  `energy_daily`, `energy_monthly`, `energy_raw`, `health`) and are registered with it.
