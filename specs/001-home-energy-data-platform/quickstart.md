@@ -12,7 +12,7 @@ a shared folder for volumes included in the Synology backup.
 ## 2. Start the stack
 1. `docker compose -f compose/docker-compose.yml config` must succeed.
 2. `docker compose -f compose/docker-compose.yml up -d`.
-3. Run the setup script (`homeassistant/setup/setup_myenergi.py`) to add the `myenergi` integration and apply the entity policy.
+3. Create the Home Assistant owner account and a long-lived access token (profile page, Security tab), and put the token in `compose/.env` as the Home Assistant API token. Then run the setup script (`homeassistant/setup/setup_myenergi.py`) to add the `myenergi` integration and apply the entity policy.
 4. Expect Zappi and Harvi entities, and points arriving in `energy_raw`.
 
 ## 3. Verify success criteria
