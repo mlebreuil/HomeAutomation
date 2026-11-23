@@ -23,6 +23,10 @@ must be confirmed by the discovery story before dependent tasks are finalised.
 - **Decision**: Home Assistant + `ha-myenergi` → built-in InfluxDB integration → InfluxDB.
 - **Rationale**: constitution Principle VI names both. The InfluxDB integration is configured in
   YAML (declarative, Principle III) and writes every entity state change.
+- **Live data layout**: the integration writes its native layout (measurement `ha_native`, tag
+  `entity_id`). A Flux task normalises it into `myenergi_live` using a committed entity map
+  (`influxdb/tasks/entity-map.csv`). The integration's current options are verified at
+  implementation time.
 - **Alternatives considered**: a bespoke poller (rejected: custom code without need);
   Telegraf (rejected: extra container; no myenergi input plugin).
 - **Polling interval**: set from the discovery findings (`docs/discovery/findings.md`), as the

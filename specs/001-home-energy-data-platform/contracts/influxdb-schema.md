@@ -10,6 +10,9 @@
 
 ## Measurements
 
+- `ha_native` (written by Home Assistant's InfluxDB integration): tag `entity_id`, field `value`;
+  myenergi entities only. `myenergi_live` is produced from it by the normalisation task using
+  `influxdb/tasks/entity-map.csv`.
 - `myenergi_minute` (source = cloud): tags `device`, `quantity`, `phase`, `source`; fields
   `energy_wh`, `resolution`.
 - `myenergi_live` (source = live): tags `device`, `quantity`, `phase`, `source`; fields `power_w`, `resolution` (= `live`).
