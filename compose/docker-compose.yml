@@ -1,0 +1,83 @@
+# Home Energy Data Platform. Pinned tags and the date they were chosen: see VERSIONS.md.
+# Run from the repository root:
+#   docker compose --env-file compose/.env -f compose/docker-compose.yml up -d
+name: homeautomation
+
+services:
+  influxdb:
+    image: influxdb:2.7.12
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUXDB_ADMIN_USER}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_ADMIN_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_ADMIN_TOKEN}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG}
+      DOCKER_INFLUXDB_INIT_BUCKET: energy_raw
+      DOCKER_INFLUXDB_INIT_RETENTION: 730d
+      TZ: ${TZ}
+    volumes:
+      - ${NAS_VOLUME_ROOT}/influxdb/data:/var/lib/influxdb2
+      - ${NAS_VOLUME_ROOT}/influxdb/config:/etc/influxdb2
+      - ../influxdb/init:/docker-entrypoint-initdb.d:ro
+      - ../influxdb/tasks:/tasks:ro
+    ports:
+      - "8086:8086"
+
+  grafana:
+    image: grafana/grafana:13.2.6
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      - influxdb
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DATE_FORMATS_DEFAULT_TIMEZONE: browser
+      INFLUXDB_ORG: ${INFLUXDB_ORG}
+      INFLUXDB_TOKEN_GRAFANA: ${INFLUXDB_TOKEN_GRAFANA}
+      TZ: ${TZ}
+    volumes:
+      - ${NAS_VOLUME_ROOT}/grafana/data:/var/lib/grafana
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.11.2
+    restart: unless-stopped
+    mem_limit: 1g
+    depends_on:
+      - influxdb
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - ${NAS_VOLUME_ROOT}/homeassistant:/config
+      - ../homeassistant/configuration.yaml:/config/configuration.yaml:ro
+      - ../homeassistant/packages:/config/packages:ro
+      - ../homeassistant/custom_components:/config/custom_components:ro
+      - ../homeassistant/secrets.yaml:/config/secrets.yaml:ro
+    ports:
+      - "8123:8123"
+
+  # One-shot / scheduled job: started on demand, never with a plain `up -d`.
+  #   docker compose --profile jobs run --rm importer discovery
+  importer:
+    build:
+      context: ../importer
+    profiles: ["jobs"]
+    restart: "no"
+    mem_limit: 256m
+    environment:
+      MYENERGI_HUB_SERIAL: ${MYENERGI_HUB_SERIAL}
+      MYENERGI_API_KEY: ${MYENERGI_API_KEY}
+      INFLUXDB_URL: http://influxdb:8086
+      INFLUXDB_ORG: ${INFLUXDB_ORG}
+      INFLUXDB_TOKEN_IMPORTER: ${INFLUXDB_TOKEN_IMPORTER}
+      TZ: ${TZ}
+    volumes:
+      - ${NAS_VOLUME_ROOT}/importer:/data
+      - ../docs/discovery/samples:/samples

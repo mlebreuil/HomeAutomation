@@ -259,3 +259,7 @@ homeassistant/*.db-wal
 homeassistant/deps/
 homeassistant/tts/
 backups/
+
+# Raw (un-anonymised) discovery samples must live outside the repo; guard in case one lands here
+docs/discovery/raw/
+docs/discovery/samples/*.raw.*

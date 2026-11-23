@@ -1,0 +1,21 @@
+# Home Assistant configuration for the Home Energy Data Platform.
+default_config:
+
+homeassistant:
+  packages: !include_dir_named packages
+
+recorder:
+  purge_keep_days: 10
+
+# Live values go to InfluxDB through the built-in integration (constitution Principle VI).
+# Every point is written as measurement `ha_native` with tag `entity_id`; the include/exclude
+# lists restricting this to myenergi and health entities are added with the entities (T030).
+influxdb:
+  api_version: 2
+  host: influxdb
+  port: 8086
+  ssl: false
+  token: !secret influxdb_token
+  organization: !secret influxdb_org
+  bucket: energy_raw
+  override_measurement: ha_native

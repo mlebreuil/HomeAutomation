@@ -28,11 +28,11 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 
 **Purpose**: Repository skeleton and tooling
 
-- [ ] T001 Create the folder structure from plan.md (`compose/`, `homeassistant/`, `influxdb/init/`, `influxdb/tasks/`, `grafana/provisioning/datasources/`, `grafana/provisioning/dashboards/`, `grafana/dashboards/`, `importer/src/myenergi_importer/`, `importer/tests/unit/`, `importer/tests/integration/`, `importer/tests/fixtures/`, `docs/discovery/samples/`) with a `.gitkeep` where empty
-- [ ] T002 Create `compose/.env.example` listing variable names only (hub serial, API key, InfluxDB admin user/password/token names, per-consumer tokens (including the `tasks` token), Grafana admin password, Grafana viewer password, Home Assistant API token for the setup script, time zone, NAS volume root) with no values
-- [ ] T003 [P] Create `homeassistant/secrets.yaml.example` listing secret names only, and verify `.gitignore` excludes `compose/.env`, `homeassistant/secrets.yaml` and raw samples folder
-- [ ] T004 [P] Initialise the Python 3.12 project in `importer/pyproject.toml` with dependencies `httpx`, `influxdb-client`, `pydantic` and dev dependencies `pytest`, `respx`, `ruff`
-- [ ] T005 [P] Add `.yamllint` config at the repository root and `scripts/check.sh` running `yamllint`, `ruff`, `pytest` and `docker compose config`
+- [X] T001 Create the folder structure from plan.md (`compose/`, `homeassistant/`, `influxdb/init/`, `influxdb/tasks/`, `grafana/provisioning/datasources/`, `grafana/provisioning/dashboards/`, `grafana/dashboards/`, `importer/src/myenergi_importer/`, `importer/tests/unit/`, `importer/tests/integration/`, `importer/tests/fixtures/`, `docs/discovery/samples/`) with a `.gitkeep` where empty
+- [X] T002 Create `compose/.env.example` listing variable names only (hub serial, API key, InfluxDB admin user/password/token names, per-consumer tokens (including the `tasks` token), Grafana admin password, Grafana viewer password, Home Assistant API token for the setup script, time zone, NAS volume root) with no values
+- [X] T003 [P] Create `homeassistant/secrets.yaml.example` listing secret names only, and verify `.gitignore` excludes `compose/.env`, `homeassistant/secrets.yaml` and raw samples folder
+- [X] T004 [P] Initialise the Python 3.12 project in `importer/pyproject.toml` with dependencies `httpx`, `influxdb-client`, `pydantic` and dev dependencies `pytest`, `respx`, `ruff`
+- [X] T005 [P] Add `.yamllint` config at the repository root and `scripts/check.sh` running `yamllint`, `ruff`, `pytest` and `docker compose config`
 
 ---
 
@@ -40,14 +40,14 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 
 **Purpose**: Stack that every story needs. No story work before this is complete. Schema-dependent importer code is deferred to the post-discovery foundation.
 
-- [ ] T006 Write `compose/docker-compose.yml` with services `influxdb`, `grafana`, `homeassistant` and an `importer` job: pinned stable image tags (choose the latest stable tag of each image at implementation time, pin it, and record the tags and the date chosen in `compose/VERSIONS.md`; the vendored `ha-myenergi` version is recorded in its own `VERSION.md`), `restart: unless-stopped`, memory limits, no `privileged`, bind mounts under the NAS volume root (research.md R5, R6), env from `compose/.env`
-- [ ] T007 [P] Write `influxdb/init/setup-buckets.sh` creating buckets `energy_raw` (2 years), `energy_hourly`, `energy_daily`, `energy_monthly` (infinite) and `health` (1 year) per `contracts/influxdb-schema.md`, and per-consumer scoped tokens (Home Assistant and importer write; Grafana read; a `tasks` token for the Flux tasks, see contracts/influxdb-schema.md)
-- [ ] T008 [P] Write `grafana/provisioning/datasources/influxdb.yaml` pointing at InfluxDB (Flux) using the Grafana read token from environment
-- [ ] T009 [P] Write `grafana/provisioning/dashboards/dashboards.yaml` provider loading `grafana/dashboards/`, disable anonymous access in the Grafana service environment in `compose/docker-compose.yml`, and provision a read-only Viewer account whose password comes from `compose/.env` (FR-021)
-- [ ] T010 Write `homeassistant/configuration.yaml` with the `influxdb:` block (InfluxDB 2.x, token from `!secret`, bucket `energy_raw`) and recorder defaults
-- [ ] T011 [P] Write config loading in `importer/src/myenergi_importer/config.py` reading settings and secrets from environment only
-- [ ] T012 Write `importer/Dockerfile` (pinned Python base tag, non-root user) and wire it into `compose/docker-compose.yml` as a one-shot/scheduled service
-- [ ] T013 Verify the foundation: run `docker compose -f compose/docker-compose.yml config` and `scripts/check.sh`; fix any failure
+- [X] T006 Write `compose/docker-compose.yml` with services `influxdb`, `grafana`, `homeassistant` and an `importer` job: pinned stable image tags (choose the latest stable tag of each image at implementation time, pin it, and record the tags and the date chosen in `compose/VERSIONS.md`; the vendored `ha-myenergi` version is recorded in its own `VERSION.md`), `restart: unless-stopped`, memory limits, no `privileged`, bind mounts under the NAS volume root (research.md R5, R6), env from `compose/.env`
+- [X] T007 [P] Write `influxdb/init/setup-buckets.sh` creating buckets `energy_raw` (2 years), `energy_hourly`, `energy_daily`, `energy_monthly` (infinite) and `health` (1 year) per `contracts/influxdb-schema.md`, and per-consumer scoped tokens (Home Assistant and importer write; Grafana read; a `tasks` token for the Flux tasks, see contracts/influxdb-schema.md)
+- [X] T008 [P] Write `grafana/provisioning/datasources/influxdb.yaml` pointing at InfluxDB (Flux) using the Grafana read token from environment
+- [X] T009 [P] Write `grafana/provisioning/dashboards/dashboards.yaml` provider loading `grafana/dashboards/`, disable anonymous access in the Grafana service environment in `compose/docker-compose.yml`, and provision a read-only Viewer account whose password comes from `compose/.env` (FR-021)
+- [X] T010 Write `homeassistant/configuration.yaml` with the `influxdb:` block (InfluxDB 2.x, token from `!secret`, bucket `energy_raw`) and recorder defaults
+- [X] T011 [P] Write config loading in `importer/src/myenergi_importer/config.py` reading settings and secrets from environment only
+- [X] T012 Write `importer/Dockerfile` (pinned Python base tag, non-root user) and wire it into `compose/docker-compose.yml` as a one-shot/scheduled service
+- [X] T013 Verify the foundation: run `docker compose -f compose/docker-compose.yml config` and `scripts/check.sh`; fix any failure
 
 **Checkpoint**: stack definition validates; discovery (US1) can begin.
 
@@ -62,14 +62,14 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 
 ### Tests for User Story 1
 
-- [ ] T014 [P] [US1] Unit test that the discovery client sends only GET requests in `importer/tests/unit/test_readonly.py` (FR-017)
-- [ ] T015 [P] [US1] Unit test for the anonymiser (timestamps shifted, serials and identifiers removed, no credential strings) in `importer/tests/unit/test_anonymise.py` (FR-002)
+- [X] T014 [P] [US1] Unit test that the discovery client sends only GET requests in `importer/tests/unit/test_readonly.py` (FR-017)
+- [X] T015 [P] [US1] Unit test for the anonymiser (timestamps shifted, serials and identifiers removed, no credential strings) in `importer/tests/unit/test_anonymise.py` (FR-002)
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Implement the myenergi cloud client (authentication, hub discovery, GET-only) in `importer/src/myenergi_importer/client.py`
-- [ ] T017 [US1] Implement the anonymiser in `importer/src/myenergi_importer/anonymise.py`
-- [ ] T018 [US1] Implement the discovery command in `importer/src/myenergi_importer/discovery.py`: list measurements, phases, resolution, history depth, refresh behaviour and rate-limit behaviour, and how an invalid or expired API key is reported (by the cloud and by `ha-myenergi`), writing raw samples outside the repository and anonymised excerpts to `docs/discovery/samples/`
+- [X] T016 [US1] Implement the myenergi cloud client (authentication, hub discovery, GET-only) in `importer/src/myenergi_importer/client.py`
+- [X] T017 [US1] Implement the anonymiser in `importer/src/myenergi_importer/anonymise.py`
+- [X] T018 [US1] Implement the discovery command in `importer/src/myenergi_importer/discovery.py`: list measurements, phases, resolution, history depth, refresh behaviour and rate-limit behaviour, and how an invalid or expired API key is reported (by the cloud and by `ha-myenergi`), writing raw samples outside the repository and anonymised excerpts to `docs/discovery/samples/`
 - [ ] T019 [US1] Run discovery against the household's account (follow quickstart.md step 1) and collect raw output
 - [ ] T020 [US1] Write `docs/discovery/findings.md` following `contracts/discovery-findings-template.md`, including whether solar generation, grid import/export and EV energy are exposed and how an invalid or expired API key is reported
 - [ ] T021 [US1] Update `research.md` R1, R3, R4 and R8 and `data-model.md` to reflect the findings; confirm or change the `Measurement.quantity`, `Measurement.phase` and `Measurement.resolution` values and units before the post-discovery foundation is implemented; list any spec assumption that proved wrong in `docs/discovery/findings.md`
