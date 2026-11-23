@@ -128,11 +128,11 @@ the history shows a gap, not zero.
 ### Implementation for User Story 4
 
 - [ ] T034 [P] [US4] Add heartbeat and cloud reachability sensors in `homeassistant/packages/health.yaml` writing to the `health` bucket
-- [ ] T035 [US4] Write the Flux task `influxdb/tasks/gap-detection.flux` producing `collection_gap` records with `cause` (data-model.md Collection Gap.cause) and `state` (data-model.md Collection Gap.state) using the configurable silence threshold (default 15 minutes) and a night exception for solar fields
+- [ ] T035 [US4] Write the Flux task `influxdb/tasks/gap-detection.flux` producing `collection_gap` records with `cause` (data-model.md Collection Gap.cause) and `state` (data-model.md Collection Gap.state) from the live series and the health signals (collector heartbeat, cloud reachability, device last-seen), not from the cloud minute series, using the configurable silence threshold (default 15 minutes) and a night exception for solar fields
 - [ ] T036 [US4] Write the Flux task `influxdb/tasks/health-status.flux` producing `health_status` per component (data-model.md Health Status.state, Device.status)
 - [ ] T037 [US4] Mount the NAS data volume read-only in the `homeassistant` service in `compose/docker-compose.yml`, configure `systemmonitor` for that path in `homeassistant/packages/health.yaml`, add a `storage` component to `influxdb/tasks/health-status.flux` (data-model.md Health Status.component), and add a free-space panel with the 15% warning threshold to `grafana/dashboards/health-gaps.json` (FR-022, SC-011)
 - [ ] T038 [US4] Detect access problems in the importer client and write them to `health` in `importer/src/myenergi_importer/client.py` and `importer/src/myenergi_importer/influx.py` (cause `access`)
-- [ ] T039 [US4] Build the dashboard "Health & gaps" in `grafana/dashboards/health-gaps.json` showing current state, last reported times, gap list with causes, and the gap rendered as gaps (not zero) in time series
+- [ ] T039 [US4] Build the dashboard "Health & gaps" in `grafana/dashboards/health-gaps.json` showing current state, last reported times, gap list with causes (repaired gaps shown distinctly, with their cause), and the gap rendered as gaps (not zero) in time series
 - [ ] T040 [US4] Set the Grafana time-series panels in `grafana/dashboards/live-daily.json` so missing data is shown as a gap (no null-as-zero) (FR-007)
 - [ ] T041 [US4] Verify by blocking the NAS internet access for 20 minutes: gap appears with cause, health flags within 15 minutes (SC-005)
 
@@ -157,7 +157,7 @@ does not change point counts; totals match the vendor app within 2%.
 
 - [ ] T045 [US5] Implement the history parser in `importer/src/myenergi_importer/history.py` mapping cloud fields to `Measurement` (`Measurement.quantity`, `Measurement.phase`, `Measurement.source` = `cloud`) with unit conversion found in discovery, and set `Measurement.resolution` (data-model.md Measurement.resolution) for each record
 - [ ] T046 [US5] Implement the backfill command in `importer/src/myenergi_importer/backfill.py` iterating days from the earliest available date, respecting the rate limit, resumable, writing a `backfill_run` record (data-model.md Backfill Run.kind, Backfill Run.outcome)
-- [ ] T047 [US5] Implement the daily repair command in `importer/src/myenergi_importer/repair.py` re-reading the last 7 days (configurable) and filling gaps, setting matching `Collection Gap.state` to `repaired` (data-model.md Collection Gap.state), and schedule it in `compose/docker-compose.yml`
+- [ ] T047 [US5] Implement the daily repair command in `importer/src/myenergi_importer/repair.py` re-reading the last 7 days (configurable) and filling gaps, setting matching `Collection Gap.state` to `repaired` (data-model.md Collection Gap.state) only if cloud minute data exists for the entire gap period, and schedule it in `compose/docker-compose.yml`
 - [ ] T048 [US5] Test outage repair (SC-010): stop the collector for about 2 hours, run the repair command, and verify the gap is marked `repaired` (data-model.md Collection Gap.state) and the per-minute data for the period is complete; record the result in `docs/validation-results.md`; the full one-day case is confirmed in final validation
 - [ ] T049 [US5] Run the initial backfill, compare monthly totals with the myenergi app (within 2%, SC-007) and rerun to confirm no duplicates
 
