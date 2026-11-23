@@ -87,10 +87,17 @@ must be confirmed by the discovery story before dependent tasks are finalised.
 
 ## R8. Gaps and health
 
-- **Decision**: three signals are written to the `health` bucket: a collector heartbeat (from
-  Home Assistant), a cloud reachability probe, and each device's last-seen time. An InfluxDB
-  task combines them into `collection_gap` records with a cause: collector, connection, cloud,
-  access, or device. Gaps are derived from the live series and these signals, not from the cloud
+- **Decision**: Home Assistant writes these signals to the `health` bucket: a collector
+  heartbeat, an internet probe (neutral host), an unauthenticated myenergi cloud reachability
+  probe, an API-access sensor (derived from the availability of the `ha-myenergi` entities; how
+  an invalid key presents is recorded in discovery), and each device's last-seen time. An
+  InfluxDB task combines them into `collection_gap` records with a cause:
+  - `collector`: the heartbeat is missing;
+  - `connection`: the internet probe fails;
+  - `cloud`: the internet probe passes but the myenergi cloud is unreachable;
+  - `access`: the cloud is reachable but the API key is refused (entities unavailable);
+  - `device`: the cloud and access are fine but a device's last-seen time is stale.
+  Gaps are derived from the live series and these signals, not from the cloud
   minute series; the importer later marks them `repaired` when cloud minute data fills the period.
   Storage free space (FR-022) is read with Home Assistant's built-in
   `systemmonitor` integration from a read-only mount of the NAS data volume and written to the
