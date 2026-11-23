@@ -6,15 +6,21 @@ Storage is time-series (InfluxDB). Names below are the contract; see
 ## Entities
 
 ### Device
-- **Fields**: `device` (id: `zappi`, `harvi`), `type`, `phases` (1 or 3), `serial`
+- **Fields**: `device` (id: `zappi`, `harvi`), `type`, `phases` (1 or 3; both devices are 3 by
+  their clamps, not by the Zappi's `phaseSetting`), `serial`
   (anonymised in the repo), `last_seen`, `status` (`reporting`, `silent`, `access_problem`, `unknown`).
 - **Identity**: device id is unique. Created from discovery output; not user-editable.
 
 ### Measurement (point in `energy_raw`)
 - **Tags**: `device`, `quantity` (`grid_import`, `grid_export`, `generation`, `house_consumption`,
   `ev_charge`), `phase` (`1`,`2`,`3`,`total`), `source` (`live`, `cloud`).
-- **Fields**: `power_w` (live) or `energy_wh` (per minute, cloud),
-  `resolution` (`live`, `minute`, `hour`, `day`; allowed values confirmed by discovery).
+- **Fields**: `power_w` (live) or `energy_wh` (per minute, cloud; the cloud gives joules, which
+  the importer converts to Wh), `resolution` (`live`, `minute`, `hour`; confirmed by discovery:
+  the cloud has no `day` resolution, and `day` is not an input value).
+- **Availability (discovery)**: `generation` per phase live only (Harvi), as a total in cloud
+  history; `grid_import` and `grid_export` per phase live and in cloud history; `ev_charge`
+  per phase live only, as a total in cloud history; `house_consumption` is derived (import +
+  generation - export), never read. The Harvi has live data only (no cloud history).
 - **Identity**: (`device`, `quantity`, `phase`, `source`, timestamp). Writing the same identity
   again overwrites it: no duplicates after repeated backfill (FR-013).
 - **Storage**: stored as InfluxDB measurement `myenergi_live` (`source` = `live`, field

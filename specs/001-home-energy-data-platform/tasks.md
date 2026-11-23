@@ -70,10 +70,10 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 - [X] T016 [US1] Implement the myenergi cloud client (authentication, hub discovery, GET-only) in `importer/src/myenergi_importer/client.py`
 - [X] T017 [US1] Implement the anonymiser in `importer/src/myenergi_importer/anonymise.py`
 - [X] T018 [US1] Implement the discovery command in `importer/src/myenergi_importer/discovery.py`: list measurements, phases, resolution, history depth, refresh behaviour and rate-limit behaviour, and how an invalid or expired API key is reported (by the cloud and by `ha-myenergi`), writing raw samples outside the repository and anonymised excerpts to `docs/discovery/samples/`
-- [ ] T019 [US1] Run discovery against the household's account (follow quickstart.md step 1) and collect raw output
-- [ ] T020 [US1] Write `docs/discovery/findings.md` following `contracts/discovery-findings-template.md`, including whether solar generation, grid import/export and EV energy are exposed and how an invalid or expired API key is reported
-- [ ] T021 [US1] Update `research.md` R1, R3, R4 and R8 and `data-model.md` to reflect the findings; confirm or change the `Measurement.quantity`, `Measurement.phase` and `Measurement.resolution` values and units before the post-discovery foundation is implemented; list any spec assumption that proved wrong in `docs/discovery/findings.md`
-- [ ] T022 [US1] Run `git grep` for the API key and hub serial in the repository and confirm no matches (SC-009)
+- [X] T019 [US1] Run discovery against the household's account (follow quickstart.md step 1) and collect raw output
+- [X] T020 [US1] Write `docs/discovery/findings.md` following `contracts/discovery-findings-template.md`, including whether solar generation, grid import/export and EV energy are exposed and how an invalid or expired API key is reported
+- [X] T021 [US1] Update `research.md` R1, R3, R4 and R8 and `data-model.md` to reflect the findings; confirm or change the `Measurement.quantity`, `Measurement.phase` and `Measurement.resolution` values and units before the post-discovery foundation is implemented; list any spec assumption that proved wrong in `docs/discovery/findings.md`
+- [X] T022 [US1] Run `git grep` for the API key and hub serial in the repository and confirm no matches (SC-009)
 
 **Checkpoint**: facts known; later tasks can be adjusted before building collection.
 

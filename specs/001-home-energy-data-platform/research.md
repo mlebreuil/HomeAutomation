@@ -1,22 +1,29 @@
 # Research: Home Energy Data Platform
 
 Items marked *(verify in discovery)* rest on general knowledge of the myenergi cloud API and
-must be confirmed by the discovery story before dependent tasks are finalised.
+must be confirmed by the discovery story before dependent tasks are finalised. Discovery ran on
+2026-11-23; R1, R3, R4 and R8 below record what it confirmed or changed, with details in
+`docs/discovery/findings.md`.
 
 ## R1. Data source and access method
 
 - **Decision**: use the myenergi cloud API through the household's hub serial number and API
   key. Live values come via `ha-myenergi`; per-day history comes via the cloud's history
-  endpoints used by the importer. *(verify in discovery)*
+  endpoints used by the importer. **Confirmed by discovery**: HTTP Digest authentication
+  (username = hub serial, password = API key) through `director.myenergi.net`, which names the
+  server that holds the hub.
 - **Rationale**: the spec fixes the source as the myenergi cloud. The API is the same one
   the vendor app uses and is documented by community projects; access uses the hub serial
   and API key.
 - **Alternatives considered**: local device access (rejected: out of scope for this version);
   screen-scraping the app (rejected: fragile and unnecessary).
-- **Open questions for discovery**: authentication scheme and expiry; whether per-phase
-  values, generation (solar) and Harvi clamp channels are exposed as separate fields; the
-  finest history resolution (believed to be 1 minute per day request); how many days or years
-  of history exist; rate limits; how the cloud's day boundaries and time zone behave.
+- **Discovery answers**: no key expiry seen (a new key invalidates the old one); a refused key
+  gives HTTP 401 with a Digest challenge. Per-phase values: Harvi generation per phase, live
+  only; Zappi grid and internal load per phase live; history has per-phase grid import/export
+  (`pect`/`nect`) but generation, EV and consumption only as totals. History resolution is 1
+  minute (and hourly), back to about 2021-02, Zappi only: **the Harvi has no history**. Cloud days
+  are **UTC** days. No rate limit seen at 1 request per second; the dedicated rate probe has not
+  been run (open).
 
 ## R2. Live collection path
 
@@ -36,9 +43,13 @@ must be confirmed by the discovery story before dependent tasks are finalised.
 
 ## R3. Canonical series for summaries and solar share
 
-- **Decision (default, confirmed or changed by discovery)**: daily/monthly/yearly figures and
+- **Decision (confirmed by discovery, with changes)**: daily/monthly/yearly figures and
   the solar share are computed from the cloud's 1-minute history records (importer output),
-  because these are energy values per minute and complete after repair. Live Home Assistant
+  because these are energy values per minute and complete after repair. Changes found:
+  history values are **joules per minute** (converted to Wh at import); **house consumption is
+  not provided** and is derived as import + generation - export (to be validated in T053); EV energy
+  is `h1d + h1b`; history rows are sparse (a missing field means zero, a missing row means no data);
+  cloud days are UTC days, so local-time days are built in the Flux tasks (R10). Live Home Assistant
   data is used for the "today, live" view and for health.
 - **Rationale**: both live and history paths write the same quantities, but summaries need
   consistent per-slice energy values; minute records from the cloud match the 1-minute slice
@@ -52,7 +63,8 @@ must be confirmed by the discovery story before dependent tasks are finalised.
 
 ## R4. Storage design and sizing
 
-- **Decision**: InfluxDB 2.7 line with buckets `energy_raw` (2 years), `energy_hourly`,
+- **Decision (confirmed by discovery: the data volume is unchanged, history is one device)**:
+  InfluxDB 2.7 line with buckets `energy_raw` (2 years), `energy_hourly`,
   `energy_daily`, `energy_monthly` (infinite), and `health` (1 year). Flux tasks downsample.
 - **Rationale**: Home Assistant's built-in integration supports InfluxDB 1.x and 2.x; 2.x
   provides buckets with retention and tasks without extra tools (constitution: retention and
@@ -93,8 +105,9 @@ must be confirmed by the discovery story before dependent tasks are finalised.
 
 - **Decision**: Home Assistant writes these signals to the `health` bucket: a collector
   heartbeat, an internet probe (neutral host), an unauthenticated myenergi cloud reachability
-  probe, an API-access sensor (derived from the availability of the `ha-myenergi` entities; how
-  an invalid key presents is recorded in discovery), and each device's last-seen time. An
+  probe, an API-access sensor (derived from the availability of the `ha-myenergi` entities; the
+  cloud answers a refused key with HTTP 401 and a Digest challenge, but how `ha-myenergi`
+  presents it is still open and is recorded in T045), and each device's last-seen time. An
   InfluxDB task combines them into `collection_gap` records with a cause:
   - `collector`: the heartbeat is missing;
   - `connection`: the internet probe fails;
