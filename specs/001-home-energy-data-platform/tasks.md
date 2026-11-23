@@ -186,11 +186,10 @@ of EV charging and the self-consumption rate without manual calculation.
 - [ ] T056 [US3] Write the Flux task `influxdb/tasks/downsample-hourly.flux` computing hourly summaries into `energy_hourly` per data-model.md Energy Flow Summary.production_wh, Energy Flow Summary.consumption_wh, Energy Flow Summary.import_wh, Energy Flow Summary.export_wh, Energy Flow Summary.ev_wh and Energy Flow Summary.coverage
 - [ ] T057 [US3] Write the Flux task `influxdb/tasks/downsample-daily.flux` for local-time days into `energy_daily` per data-model.md Energy Flow Summary.self_consumption_ratio, Energy Flow Summary.ev_solar_wh, Energy Flow Summary.ev_grid_wh and Energy Flow Summary.ev_solar_ratio
 - [ ] T058 [P] [US3] Write the Flux task `influxdb/tasks/downsample-monthly.flux` for local-time months into `energy_monthly`
-- [ ] T059 [P] [US3] Write the Flux task `influxdb/tasks/charging-sessions.flux` deriving sessions per data-model.md Charging Session.start, Charging Session.end, Charging Session.energy_wh, Charging Session.solar_wh and Charging Session.solar_ratio, using the 100 W charging threshold and 5-minute close rule from data-model.md Charging Session
-- [ ] T060 [US3] Build the dashboard "Monthly & yearly" in `grafana/dashboards/monthly-yearly.json` with production, consumption, import, export, self-consumption rate, EV energy and solar-powered EV share (amount and percentage), stating the calculation basis (FR-010)
-- [ ] T061 [US3] Append the summary and session tasks to `influxdb/init/setup-tasks.sh` (created by the normalisation task), register them in InfluxDB and run them against existing data
-- [ ] T062 [US3] Mark imported coarser history distinguishably through `Measurement.resolution` (data-model.md Measurement.resolution) and show the earliest available date (data-model.md Backfill Run.earliest_available) on the "Monthly & yearly" dashboard in `grafana/dashboards/monthly-yearly.json`
-- [ ] T063 [US3] Verify: read the solar-powered share for the last full month in under one minute (SC-004)
+- [ ] T059 [US3] Build the dashboard "Monthly & yearly" in `grafana/dashboards/monthly-yearly.json` with production, consumption, import, export, self-consumption rate, EV energy and solar-powered EV share (amount and percentage), stating the calculation basis (FR-010)
+- [ ] T060 [US3] Append the summary tasks to `influxdb/init/setup-tasks.sh` (created by the normalisation task), register them in InfluxDB and run them against existing data
+- [ ] T061 [US3] Mark imported coarser history distinguishably through `Measurement.resolution` (data-model.md Measurement.resolution) and show the earliest available date (data-model.md Backfill Run.earliest_available) on the "Monthly & yearly" dashboard in `grafana/dashboards/monthly-yearly.json`
+- [ ] T062 [US3] Verify: read the solar-powered share for the last full month in under one minute (SC-004)
 
 **Checkpoint**: core analysis answers are available.
 
@@ -202,20 +201,20 @@ of EV charging and the self-consumption rate without manual calculation.
 
 **Independent Test**: export one year of daily data and open it correctly in a spreadsheet.
 
-- [ ] T064 [P] [US6] Build the dashboard "Explore & export" in `grafana/dashboards/explore-export.json` with variables for date range, quantities and resolution (minute, hour, day, month)
-- [ ] T065 [P] [US6] Write the parameterised export Flux query in `influxdb/tasks/export-query.flux` producing the columns defined in `contracts/export-format.md` (missing values as empty, never zero)
-- [ ] T066 [US6] Document how to export and run what-if analysis (for example adding a battery) in `docs/export-and-analysis.md`
-- [ ] T067 [US6] Verify: export one year of daily data in under one minute and open it in a spreadsheet (SC-008)
+- [ ] T063 [P] [US6] Build the dashboard "Explore & export" in `grafana/dashboards/explore-export.json` with variables for date range, quantities and resolution (minute, hour, day, month)
+- [ ] T064 [P] [US6] Write the parameterised export Flux query in `influxdb/tasks/export-query.flux` producing the columns defined in `contracts/export-format.md` (missing values as empty, never zero)
+- [ ] T065 [US6] Document how to export and run what-if analysis (for example adding a battery) in `docs/export-and-analysis.md`
+- [ ] T066 [US6] Verify: export one year of daily data in under one minute and open it in a spreadsheet (SC-008)
 
 ---
 
 ## Phase 10: Polish & Cross-Cutting Concerns
 
-- [ ] T068 [P] Add a Flux/compose-level check that retention matches the plan (2 years raw) in `scripts/check.sh` (FR-006)
-- [ ] T069 [P] Document the backup in `docs/backup.md` (Synology backup task covering the volume root, plus a scheduled InfluxDB backup command), then test restore: restore an InfluxDB backup into a throwaway container, compare point counts for `energy_raw` with the source, confirm the Synology backup task lists the volume root, and record the result in `docs/backup.md` (FR-019, research.md R6)
-- [ ] T070 [P] Document the device inventory and automation intent (constitution Development Workflow) in `docs/inventory.md`
-- [ ] T071 Run the full quickstart validation (`specs/001-home-energy-data-platform/quickstart.md`) and record the results of SC-001 to SC-011 in `docs/validation-results.md`
-- [ ] T072 Review the plan's Complexity Tracking items (setup script for the integration, custom importer) and record the household's acceptance in `docs/decisions.md`
+- [ ] T067 [P] Add a Flux/compose-level check that retention matches the plan (2 years raw) in `scripts/check.sh` (FR-006)
+- [ ] T068 [P] Document the backup in `docs/backup.md` (Synology backup task covering the volume root, plus a scheduled InfluxDB backup command), then test restore: restore an InfluxDB backup into a throwaway container, compare point counts for `energy_raw` with the source, confirm the Synology backup task lists the volume root, and record the result in `docs/backup.md` (FR-019, research.md R6)
+- [ ] T069 [P] Document the device inventory and automation intent (constitution Development Workflow) in `docs/inventory.md`
+- [ ] T070 Run the full quickstart validation (`specs/001-home-energy-data-platform/quickstart.md`) and record the results of SC-001 to SC-011 in `docs/validation-results.md`
+- [ ] T071 Review the plan's Complexity Tracking items (setup script for the integration, custom importer) and record the household's acceptance in `docs/decisions.md`
 
 ---
 
@@ -232,7 +231,7 @@ of EV charging and the self-consumption rate without manual calculation.
 
 - Setup: T003, T004, T005 together.
 - Foundational: T007, T008, T009 and T011 together. Post-discovery foundation: the writer (T025) can start once the models (T023) exist.
-- US1: T014 and T015 together. US3: T054, T055, T058, T059. US5: T046, T047, T048. US6: T064, T065.
+- US1: T014 and T015 together. US3: T054, T055, T058. US5: T046, T047, T048. US6: T063, T064.
 - After the post-discovery foundation (T025), US2 (T026 to T035) and US5 code (T046 to T051) can proceed in parallel by different people or sessions.
 
 ## Implementation Strategy

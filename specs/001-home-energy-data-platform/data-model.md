@@ -32,11 +32,6 @@ Storage is time-series (InfluxDB). Names below are the contract; see
   over minutes of `min(ev, import)`; `ev_solar_wh = ev_wh - ev_grid_wh`.
   `self_consumption_ratio = (production - export) / production` when production > 0.
 
-### Charging Session
-- **Fields**: `start`, `end`, `energy_wh`, `solar_wh`, `solar_ratio`.
-- **Derivation**: consecutive minutes with EV charging above 100 W (default), closed after
-  5 minutes of no charge. Derived by task; not entered by hand.
-
 ### Collection Gap (points in `health`)
 - **Fields**: `start`, `end`, `cause` (`collector`, `connection`, `cloud`, `access`, `device`),
   `device`, `state` (`open`, `closed`, `repaired`).
@@ -71,7 +66,7 @@ Storage is time-series (InfluxDB). Names below are the contract; see
 ## Relationships
 
 - A Device has many Measurements and many Collection Gaps.
-- Energy Flow Summaries and Charging Sessions are derived from Measurements.
+- Energy Flow Summaries are derived from Measurements.
 - A Backfill Run can close a Collection Gap by writing Measurements for its period.
 
 ## Volume

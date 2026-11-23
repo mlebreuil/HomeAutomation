@@ -193,8 +193,9 @@ the file opens in a spreadsheet with correct values.
 - Daylight-saving changes: daily totals stay correct, no hour is duplicated or lost.
 - Cloud history is shorter than expected: the dashboards state the earliest available date.
 - Storage space nears its limit: the household is warned through the health view.
-- EV charging partly from solar within a session: the solar share is computed from time-aligned
-  flows, not all-or-nothing per session.
+- The Zappi starts and stops often when only surplus solar is available: no per-session figures
+  are produced, because they would be numerous and meaningless. The solar share is computed
+  per time slice from time-aligned flows and aggregated over the chosen period.
 
 ## Requirements *(mandatory)*
 
@@ -264,8 +265,6 @@ the file opens in a spreadsheet with correct values.
   resolution.
 - **Energy Flow Summary**: Aggregated figures for a period: consumption, import, export,
   EV charging energy, solar-powered EV energy, production and self-consumption rate.
-- **Charging Session**: A period of EV charging with start, end, energy delivered and solar
-  share.
 - **Collection Gap**: A period with no data, with start, end and cause (device, cloud,
   connection, access, collector).
 - **Health Status**: Current reporting state of each device, the cloud connection and the
