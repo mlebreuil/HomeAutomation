@@ -40,7 +40,7 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 
 **Purpose**: Stack that every story needs. No story work before this is complete. Schema-dependent importer code is deferred to the post-discovery foundation.
 
-- [ ] T006 Write `compose/docker-compose.yml` with services `influxdb`, `grafana`, `homeassistant` and an `importer` job: pinned stable image tags, `restart: unless-stopped`, memory limits, no `privileged`, bind mounts under the NAS volume root (research.md R5, R6), env from `compose/.env`
+- [ ] T006 Write `compose/docker-compose.yml` with services `influxdb`, `grafana`, `homeassistant` and an `importer` job: pinned stable image tags (choose the latest stable tag of each image at implementation time, pin it, and record the tags and the date chosen in `compose/VERSIONS.md`; the vendored `ha-myenergi` version is recorded in its own `VERSION.md`), `restart: unless-stopped`, memory limits, no `privileged`, bind mounts under the NAS volume root (research.md R5, R6), env from `compose/.env`
 - [ ] T007 [P] Write `influxdb/init/setup-buckets.sh` creating buckets `energy_raw` (2 years), `energy_hourly`, `energy_daily`, `energy_monthly` (infinite) and `health` (1 year) per `contracts/influxdb-schema.md`, and per-consumer scoped tokens (Home Assistant and importer write; Grafana read)
 - [ ] T008 [P] Write `grafana/provisioning/datasources/influxdb.yaml` pointing at InfluxDB (Flux) using the Grafana read token from environment
 - [ ] T009 [P] Write `grafana/provisioning/dashboards/dashboards.yaml` provider loading `grafana/dashboards/`, disable anonymous access in the Grafana service environment in `compose/docker-compose.yml`, and provision a read-only Viewer account whose password comes from `compose/.env` (FR-021)

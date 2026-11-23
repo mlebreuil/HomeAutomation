@@ -95,6 +95,7 @@ scripts/
 .yamllint
 compose/
 ├── docker-compose.yml        # all services, pinned tags, limits, volumes
+├── VERSIONS.md               # pinned image tags and the date they were chosen
 └── .env.example              # variable names only (no values)
 homeassistant/
 ├── configuration.yaml        # influxdb: block, recorder exclusions
