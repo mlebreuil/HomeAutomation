@@ -60,7 +60,7 @@ non-privileged containers; pinned image tags
 |---|---|---|
 | I. Local-first | Pass with note | Monitoring is not a core automation. Collection depends on the myenergi cloud and is explicitly **non-essential** (read-only analytics); storage and dashboards stay local and work offline. Local-fallback is deferred to a later feature. |
 | II. Safe failure | Pass | No actuators are controlled. FR-017 is met by using read-only calls in the importer and by not exposing `ha-myenergi` control entities (research.md R7). |
-| III. Declarative config | Pass with risk | Everything is files except the `ha-myenergi` config entry, which is created through Home Assistant's UI (see Complexity Tracking). |
+| III. Declarative config | Pass | Everything is files; the `ha-myenergi` config entry is created by a committed setup script (see Complexity Tracking). Only the credential lives in `.storage`. |
 | IV. Test & validate | Pass | Test strategy in Technical Context; validation steps in [quickstart.md](quickstart.md). |
 | V. Simplicity & observability | Pass | One extra container (importer), justified. Health view and logs answer "why is there a gap?". |
 | VI. Maintained integrations | Pass with justification | `ha-myenergi` and the built-in InfluxDB integration are used. Custom importer needed because no maintained integration backfills vendor history. |
@@ -68,7 +68,7 @@ non-privileged containers; pinned image tags
 | Platform: resources, retention/downsampling | Pass | 2-year full-resolution retention, permanent summaries, per-container limits. |
 | Platform: persistence and backup | Pass | All data on mapped volumes under one shared folder covered by Synology backup. |
 | Security: secrets outside VCS | Pass | `.env`/`secrets.yaml` ignored; `.env.example` committed. |
-| Security: network-exposed services require authentication | **Deviation** | Clarification 3 asks for no-login viewing on the home network. Recorded in Complexity Tracking. |
+| Security: network-exposed services require authentication | Pass | Grafana anonymous access is disabled; households use a shared read-only viewer account; admin, InfluxDB and Home Assistant require their own logins; LAN-only. |
 
 ## Project Structure
 
@@ -95,7 +95,9 @@ compose/
 └── .env.example              # variable names only (no values)
 homeassistant/
 ├── configuration.yaml        # influxdb: block, recorder exclusions
-├── packages/myenergi.yaml    # helper sensors (cloud reachability, heartbeat)
+├── packages/myenergi.yaml    # helper sensors
+├── packages/health.yaml      # cloud reachability, heartbeat
+├── setup/                    # setup_myenergi.py, entity-policy.yaml
 ├── secrets.yaml.example
 └── custom_components/myenergi/   # vendored, pinned ha-myenergi release
 influxdb/
@@ -124,6 +126,5 @@ samples are written to a folder outside the repository on the NAS.
 | Violation / risk | Why needed | Simpler alternative rejected because |
 |---|---|---|
 | Custom importer (Principle VI) | The spec needs discovery and backfill of cloud history; `ha-myenergi` only polls current values and does not import history. | Using only `ha-myenergi` leaves no history before go-live and no way to repair outage gaps (FR-013, FR-016). |
-| `ha-myenergi` config entry created in the UI (Principle III) | The integration is configured through a config flow, not YAML. | A YAML-only alternative would be custom code. Mitigation: steps documented in quickstart; `.storage` is on a backed-up volume; entities excluded from controls are listed in the repo. |
-| Grafana anonymous read-only viewer, no login (Security: network-exposed services require authentication) | Clarification 3: anyone on the home network can view and export without a login. | Requiring login contradicts the clarified requirement. Mitigations: viewer role is read-only, admin and InfluxDB and Home Assistant still require authentication, LAN-only (no port forwarding), FR-021. Needs the household's explicit acceptance since the constitution is unchanged. |
+| `ha-myenergi` setup applied by a committed script (Principle III) | The integration is configured through a config flow. A small script drives that flow through Home Assistant's API with credentials from the environment, and applies a committed entity policy, so the setup is reproducible and reviewable. | Manual UI steps cannot be reviewed or reproduced. The script is extra custom code, covered by the same Principle VI justification as the importer. |
 | Importer as an additional container (Principle V) | Runs scheduled jobs and one-shot backfill without adding code into Home Assistant. | Running it inside Home Assistant would create custom-integration code with a larger maintenance burden. |

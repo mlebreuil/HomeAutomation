@@ -96,8 +96,8 @@ must be confirmed by the discovery story before dependent tasks are finalised.
 
 ## R9. Dashboards, access, export
 
-- **Decision**: Grafana provisioned from repo files; anonymous Viewer role enabled for the home
-  network (clarification 3), admin login required; exports through Grafana's CSV download of
+- **Decision**: Grafana provisioned from repo files; anonymous access disabled; a shared read-only Viewer account for the
+  household (clarification 3) and a separate admin login; exports through Grafana's CSV download of
   panels/Explore plus a documented parameterised Flux query for custom ranges
   (contracts/export-format.md).
 - **Alternatives considered**: a custom export UI (rejected: custom code, YAGNI).

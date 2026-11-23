@@ -13,7 +13,8 @@ Storage is time-series (InfluxDB). Names below are the contract; see
 ### Measurement (point in `energy_raw`)
 - **Tags**: `device`, `quantity` (`grid_import`, `grid_export`, `generation`, `house_consumption`,
   `ev_charge`, `voltage`, `current`), `phase` (`1`,`2`,`3`,`total`), `source` (`live`, `cloud`).
-- **Fields**: `power_w` (live) or `energy_wh` (per minute, cloud), `value_quality` (ok, estimated).
+- **Fields**: `power_w` (live) or `energy_wh` (per minute, cloud), `value_quality` (`ok`, `estimated`),
+  `resolution` (`live`, `minute`, `hour`, `day`; allowed values confirmed by discovery).
 - **Identity**: (`device`, `quantity`, `phase`, `source`, timestamp). Writing the same identity
   again overwrites it: no duplicates after repeated backfill (FR-013).
 - **Validation**: missing values are never written as zero; invalid values are dropped and
@@ -29,12 +30,12 @@ Storage is time-series (InfluxDB). Names below are the contract; see
 
 ### Charging Session
 - **Fields**: `start`, `end`, `energy_wh`, `solar_wh`, `solar_ratio`.
-- **Derivation**: consecutive minutes with EV charging above a small threshold, closed after
+- **Derivation**: consecutive minutes with EV charging above 100 W (default), closed after
   5 minutes of no charge. Derived by task; not entered by hand.
 
 ### Collection Gap (points in `health`)
 - **Fields**: `start`, `end`, `cause` (`collector`, `connection`, `cloud`, `access`, `device`),
-  `device`, `resolved` (bool).
+  `device`, `state` (`open`, `closed`, `repaired`).
 - **State transitions**: `open` (silence exceeds threshold) → `closed` (data resumes) →
   optionally `repaired` (importer filled the period from cloud history).
 

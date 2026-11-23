@@ -26,7 +26,7 @@
 
 - Q: How should the solar-powered share of EV charging be calculated when the house also draws grid power at the same moment? → A: Grid-based: per time slice, EV energy minus the EV's share of grid import is solar; charging with no grid import counts as 100% solar.
 - Q: For how long should full-resolution data be kept before being reduced to coarser summaries? → A: 2 years of full resolution; coarser summaries kept for the whole history.
-- Q: Who should be able to open the dashboards and exports? → A: Anyone on the home network (view and export, no login); no access from outside the home.
+- Q: Who should be able to open the dashboards and exports? → A: Anyone on the home network who signs in with the shared read-only household viewer account (view and export); no access from outside the home. (Amended after analysis: the constitution requires authentication for network-exposed services.)
 - Q: How quickly should a loss of cloud access (expired or revoked) be visible in the health view? → A: Within 15 minutes, same as other outages.
 - Q: Should real sample data from the API discovery be committed to the repository? → A: Only anonymised excerpts; full raw samples stay local, outside the repository.
 
@@ -103,8 +103,7 @@ solar-powered share of EV charging without manual calculation.
 1. **Given** a month of history, **When** I open the monthly view, **Then** I see totals for
    production, consumption, import, export, self-consumption rate and EV charging energy.
 2. **Given** a month with EV charging, **When** I open the monthly view, **Then** I see how
-   much EV charging energy was solar-powered, as an amount and a percentage, as far as the
-   available data allows, and the view states the basis of the calculation.
+   much EV charging energy was solar-powered, as an amount and a percentage, according to the rule in FR-010, and the view states the basis of the calculation.
 3. **Given** several years of history, **When** I open the yearly view, **Then** I see the
    same figures per month and per year.
 
@@ -249,8 +248,9 @@ the file opens in a spreadsheet with correct values.
 - **FR-019**: The system MUST include its data in the household's existing backup.
 - **FR-020**: The system MUST display units and time zone consistently and keep daily totals
   correct across daylight-saving changes.
-- **FR-021**: The dashboards, queries and exports MUST be available to any device on the home
-  network without a login, and MUST NOT be reachable from outside the home network.
+- **FR-021**: The dashboards, queries and exports MUST be available to household members on
+  the home network through a shared read-only viewer account, and MUST NOT be reachable from
+  outside the home network. Changing data or settings MUST require a separate admin login.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -298,8 +298,8 @@ the file opens in a spreadsheet with correct values.
 
 ## Assumptions
 
-- Users are members of one household; access is from the home network only, without login
-  (FR-021).
+- Users are members of one household; access is from the home network only, through a shared
+  read-only viewer account (FR-021).
 - First version covers one site with one Zappi and one Harvi, both three-phase.
 - All data comes from the myenergi cloud; nothing is read directly from the devices on the
   local network in this version, and the SolarEdge inverter is deferred to a later feature.
