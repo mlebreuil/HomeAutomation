@@ -31,6 +31,7 @@ Storage is time-series (InfluxDB). Names below are the contract; see
 - **Rules**: computed from per-minute cloud records (research.md R3). `ev_grid_wh` is the sum
   over minutes of `min(ev, import)`; `ev_solar_wh = ev_wh - ev_grid_wh`.
   `self_consumption_ratio = (production - export) / production` when production > 0.
+  Ratios for any period are computed from the period's summed energies.
 
 ### Collection Gap (points in `health`)
 - **Fields**: `start`, `end`, `cause` (`collector`, `connection`, `cloud`, `access`, `device`),
