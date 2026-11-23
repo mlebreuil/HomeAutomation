@@ -24,6 +24,7 @@ a shared folder for volumes included in the Synology backup.
 - **SC-008**: export a year of daily data per
   [contracts/export-format.md](contracts/export-format.md) and open it in a spreadsheet.
 - **SC-009**: `git grep` for the API key and serial returns nothing.
+- **SC-011**: fill the data volume above the threshold (or lower the threshold temporarily); the health view shows the storage warning within 1 hour.
 - **Idempotency (FR-013)**: run the backfill again; point counts do not change.
 - **Read-only (FR-017)**: importer unit tests assert only GET requests are sent.
 

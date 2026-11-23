@@ -214,7 +214,7 @@ of EV charging and the self-consumption rate without manual calculation.
 - [ ] T068 [P] Add a Flux/compose-level check that retention matches the plan (2 years raw) in `scripts/check.sh` (FR-006)
 - [ ] T069 [P] Document the backup in `docs/backup.md` (Synology backup task covering the volume root, plus a scheduled InfluxDB backup command), then test restore: restore an InfluxDB backup into a throwaway container, compare point counts for `energy_raw` with the source, confirm the Synology backup task lists the volume root, and record the result in `docs/backup.md` (FR-019, research.md R6)
 - [ ] T070 [P] Document the device inventory and automation intent (constitution Development Workflow) in `docs/inventory.md`
-- [ ] T071 Run the full quickstart validation (`specs/001-home-energy-data-platform/quickstart.md`) and record the results of SC-001 to SC-010 in `docs/validation-results.md`
+- [ ] T071 Run the full quickstart validation (`specs/001-home-energy-data-platform/quickstart.md`) and record the results of SC-001 to SC-011 in `docs/validation-results.md`
 - [ ] T072 Review the plan's Complexity Tracking items (setup script for the integration, custom importer) and record the household's acceptance in `docs/decisions.md`
 
 ---
