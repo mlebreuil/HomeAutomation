@@ -90,6 +90,9 @@ specs/001-home-energy-data-platform/
 ### Source Code (repository root)
 
 ```text
+scripts/
+└── check.sh                  # yamllint, ruff, pytest, compose config, retention check
+.yamllint
 compose/
 ├── docker-compose.yml        # all services, pinned tags, limits, volumes
 └── .env.example              # variable names only (no values)
@@ -101,8 +104,9 @@ homeassistant/
 ├── secrets.yaml.example
 └── custom_components/myenergi/   # vendored, pinned ha-myenergi release
 influxdb/
-├── init/                     # bucket and retention setup
-└── tasks/                    # Flux tasks: downsampling, solar share, gap detection
+├── init/                     # setup-buckets.sh, setup-tasks.sh
+├── tasks/                    # Flux tasks: downsampling, solar share, gap detection
+└── tasks/tests/              # Flux tests (gap detection, solar share, daylight saving)
 grafana/
 ├── provisioning/{datasources,dashboards}/
 └── dashboards/               # JSON dashboards
@@ -111,9 +115,15 @@ importer/
 ├── src/myenergi_importer/    # discovery, backfill, daily repair
 └── tests/{unit,integration,fixtures}/
 docs/
-└── discovery/
-    ├── findings.md           # discovery output (story 1)
-    └── samples/              # anonymised excerpts only
+├── discovery/
+│   ├── findings.md           # discovery output (story 1)
+│   └── samples/              # anonymised excerpts only
+├── setup-homeassistant.md
+├── backup.md
+├── export-and-analysis.md
+├── inventory.md
+├── validation-results.md
+└── decisions.md
 ```
 
 **Structure Decision**: an infrastructure repository. Compose, Home Assistant, InfluxDB and

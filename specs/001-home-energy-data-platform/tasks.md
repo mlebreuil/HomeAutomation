@@ -32,7 +32,7 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 - [ ] T002 Create `compose/.env.example` listing variable names only (hub serial, API key, InfluxDB admin user/password/token names, per-consumer tokens, Grafana admin password, Grafana viewer password, Home Assistant API token for the setup script, time zone, NAS volume root) with no values
 - [ ] T003 [P] Create `homeassistant/secrets.yaml.example` listing secret names only, and verify `.gitignore` excludes `compose/.env`, `homeassistant/secrets.yaml` and raw samples folder
 - [ ] T004 [P] Initialise the Python 3.12 project in `importer/pyproject.toml` with dependencies `httpx`, `influxdb-client`, `pydantic` and dev dependencies `pytest`, `respx`, `ruff`
-- [ ] T005 [P] Add `.yamllint` config at the repository root and a `Makefile` (or `scripts/check.sh`) running `yamllint`, `ruff`, `pytest` and `docker compose config`
+- [ ] T005 [P] Add `.yamllint` config at the repository root and `scripts/check.sh` running `yamllint`, `ruff`, `pytest` and `docker compose config`
 
 ---
 
