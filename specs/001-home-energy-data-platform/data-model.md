@@ -13,7 +13,7 @@ Storage is time-series (InfluxDB). Names below are the contract; see
 ### Measurement (point in `energy_raw`)
 - **Tags**: `device`, `quantity` (`grid_import`, `grid_export`, `generation`, `house_consumption`,
   `ev_charge`, `voltage`, `current`), `phase` (`1`,`2`,`3`,`total`), `source` (`live`, `cloud`).
-- **Fields**: `power_w` (live) or `energy_wh` (per minute, cloud), `value_quality` (`ok`, `estimated`),
+- **Fields**: `power_w` (live) or `energy_wh` (per minute, cloud),
   `resolution` (`live`, `minute`, `hour`, `day`; allowed values confirmed by discovery).
 - **Identity**: (`device`, `quantity`, `phase`, `source`, timestamp). Writing the same identity
   again overwrites it: no duplicates after repeated backfill (FR-013).

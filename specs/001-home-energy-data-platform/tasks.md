@@ -83,7 +83,7 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 
 **Purpose**: Importer models, device registry and writer, built after discovery so they use the real measurements, phases, units and resolutions. No story after US1 can start before this is complete.
 
-- [ ] T023 Define shared importer models in `importer/src/myenergi_importer/models.py` using pydantic for `Measurement` per data-model.md (`Measurement.quantity`, `Measurement.phase`, `Measurement.source` allowed values; missing values never written as zero)
+- [ ] T023 Define shared importer models in `importer/src/myenergi_importer/models.py` using pydantic for `Measurement` per data-model.md (`Measurement.quantity`, `Measurement.phase`, `Measurement.source`, `Measurement.resolution` allowed values; missing values never written as zero)
 - [ ] T024 Define the Device registry in `importer/src/myenergi_importer/devices.py` and write `Device` records to `health` per data-model.md Device.device, Device.type, Device.phases (1 or 3), Device.last_seen and Device.status
 - [ ] T025 [P] Write the InfluxDB writer in `importer/src/myenergi_importer/influx.py` writing to `energy_raw` and `health` with the identity (`Measurement` tags + timestamp) so rewrites overwrite (data-model.md Measurement identity)
 

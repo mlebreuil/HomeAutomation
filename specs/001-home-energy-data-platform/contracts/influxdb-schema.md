@@ -11,8 +11,8 @@
 ## Measurements
 
 - `myenergi_minute` (source = cloud): tags `device`, `quantity`, `phase`, `source`; fields
-  `energy_wh`, `value_quality`, `resolution`.
-- `myenergi_live` (source = live): tags `device`, `quantity`, `phase`, `source`; fields `power_w`, `value_quality`, `resolution` (= `live`).
+  `energy_wh`, `resolution`.
+- `myenergi_live` (source = live): tags `device`, `quantity`, `phase`, `source`; fields `power_w`, `resolution` (= `live`).
 - `energy_summary`: fields listed in data-model.md; tag `period` (`hour`, `day`, `month`).
 - `collection_gap`, `health_status`, `backfill_run`: see data-model.md.
 
