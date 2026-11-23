@@ -123,9 +123,11 @@ per-phase fields, voltage or frequency.
 - **Rate limits**: none seen. About 80 requests across the whole discovery, at one request
   per second at most, produced no HTTP 429. The dedicated rate probe (`--rate-probe`) was not
   run, so the limit itself is **open**.
-- **Safe request rate**: one request per second sustained is known to be accepted. For the
-  Home Assistant polling interval (T027) the working choice is **30 s** until a dedicated rate
-  probe shows more is safe; the integration's own default applies if the user prefers.
+- **Safe request rate**: one request per second was accepted over a short burst. The myenergi
+  forum has no official polling guidance (the API is unsupported by Customer Care); the only
+  documented 429 case was a user polling every 60 s, and community practice ranges from 60 s to
+  hourly. Decision: the Home Assistant polling interval (T027) is **60 s**, matching the
+  per-minute history resolution. A shorter interval needs a dedicated rate probe first.
 
 ## 6. Quirks
 

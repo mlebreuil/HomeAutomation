@@ -7,7 +7,7 @@ echo "== yamllint =="
 yamllint .
 
 echo "== ruff =="
-(cd importer && ruff check . && ruff format --check .)
+(cd importer && ruff check . ../homeassistant/setup && ruff format --check . ../homeassistant/setup)
 
 echo "== pytest =="
 (cd importer && pytest -m "not integration")
