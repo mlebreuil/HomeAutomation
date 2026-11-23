@@ -17,6 +17,10 @@ Storage is time-series (InfluxDB). Names below are the contract; see
   `resolution` (`live`, `minute`, `hour`, `day`; allowed values confirmed by discovery).
 - **Identity**: (`device`, `quantity`, `phase`, `source`, timestamp). Writing the same identity
   again overwrites it: no duplicates after repeated backfill (FR-013).
+- **Storage**: stored as InfluxDB measurement `myenergi_live` (`source` = `live`, field
+  `power_w`) or `myenergi_minute` (`source` = `cloud`, field `energy_wh`), both in the
+  `energy_raw` bucket. Summaries are stored as measurement `energy_summary` (tag `period`:
+  `hour`, `day`, `month`). See `contracts/influxdb-schema.md`.
 - **Validation**: missing values are never written as zero; invalid values are dropped and
   counted in the `health` bucket.
 
