@@ -232,7 +232,9 @@ the file opens in a spreadsheet with correct values.
   connection and the collector, whether it is reporting, when it last reported, and whether a
   problem is an access problem.
 - **FR-012**: The system MUST flag a device as not reporting after a configurable period of
-  silence, with defaults that avoid false alarms at night for solar production.
+  silence, with defaults that avoid false alarms at night for solar production. Outages of the
+  collector, the internet or the cloud, and loss of cloud access, MUST be flagged after a
+  shorter configurable period (default 5 minutes).
 - **FR-013**: On first start, the system MUST import all history still available from the
   myenergi cloud, MUST respect the cloud's usage limits while doing so, and MUST NOT create
   duplicates if run again.
@@ -286,8 +288,9 @@ the file opens in a spreadsheet with correct values.
   there are no unexplained gaps.
 - **SC-004**: A household member can read the solar-powered share of last month's EV charging
   in under one minute, without manual calculation.
-- **SC-005**: A device, cloud-access (expired or revoked) or collector outage is visible in the health view within
-  15 minutes of starting.
+- **SC-005**: A collector, connection, cloud or cloud-access (expired or revoked) outage is
+  visible in the health view within 15 minutes of starting; a device that stops reporting is
+  flagged after the configured device silence period (default 15 minutes).
 - **SC-006**: Daily patterns are visible at the finest resolution documented in discovery for
   the most recent 2 years, and daily/monthly/yearly summaries cover the entire
   history.

@@ -106,8 +106,11 @@ must be confirmed by the discovery story before dependent tasks are finalised.
   Storage free space (FR-022) is read with Home Assistant's built-in
   `systemmonitor` integration from a read-only mount of the NAS data volume and written to the
   `health` bucket (warning below 15% free, configurable); no custom code.
-- **Rationale**: matches FR-007, FR-008, FR-011, FR-012 without extra tools. Silence threshold
-  is a configurable variable, default 15 minutes, with a night exception for solar fields.
+- **Rationale**: matches FR-007, FR-008, FR-011, FR-012 without extra tools. Two configurable
+  thresholds apply: 5 minutes for probe-based causes (`collector`, `connection`, `cloud`,
+  `access`) and 15 minutes for a device's data silence (`device`), with a night exception for
+  solar fields. The gap-detection and health-status tasks run every minute, so a probe-based
+  outage is flagged in about 6 to 7 minutes.
 - **Alternatives considered**: external uptime monitor (rejected: out of scope for phone
   alerts and adds a service).
 

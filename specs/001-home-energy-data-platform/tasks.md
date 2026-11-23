@@ -126,19 +126,19 @@ the history shows a gap, not zero.
 
 ### Tests for User Story 4
 
-- [ ] T036 [P] [US4] Flux test for gap detection (distinguishes the causes `collector`, `connection`, `cloud`, `access` and `device` from the probe signals; night is not a gap for generation) in `influxdb/tasks/tests/gap_detection_test.flux`
+- [ ] T036 [P] [US4] Flux test for gap detection (distinguishes the causes `collector`, `connection`, `cloud`, `access` and `device` from the probe signals; night is not a gap for generation; probe-based causes are flagged after 5 minutes, device silence after 15 minutes) in `influxdb/tasks/tests/gap_detection_test.flux`
 
 ### Implementation for User Story 4
 
 - [ ] T037 [P] [US4] Add health probes in `homeassistant/packages/health.yaml` writing to the `health` bucket: collector heartbeat, internet reachability (neutral host), myenergi cloud reachability (unauthenticated), and an API-access sensor (template binary sensor derived from the availability of the `ha-myenergi` entities; failure mode as recorded by discovery)
-- [ ] T038 [US4] Write the Flux task `influxdb/tasks/gap-detection.flux` producing `collection_gap` records with `cause` (data-model.md Collection Gap.cause) and `state` (data-model.md Collection Gap.state) from the live series and the health signals (collector heartbeat, internet probe, cloud reachability, API-access sensor, device last-seen) using the cause rules in research.md R8, not from the cloud minute series, using the configurable silence threshold (default 15 minutes) and a night exception for solar fields
-- [ ] T039 [US4] Write the Flux task `influxdb/tasks/health-status.flux` producing `health_status` per component (data-model.md Health Status.state, Device.status)
+- [ ] T038 [US4] Write the Flux task `influxdb/tasks/gap-detection.flux` producing `collection_gap` records with `cause` (data-model.md Collection Gap.cause) and `state` (data-model.md Collection Gap.state) from the live series and the health signals (collector heartbeat, internet probe, cloud reachability, API-access sensor, device last-seen) using the cause rules in research.md R8, not from the cloud minute series, scheduled every minute, using the two configurable thresholds (5 minutes for probe-based causes, 15 minutes for device silence; research.md R8) and a night exception for solar fields
+- [ ] T039 [US4] Write the Flux task `influxdb/tasks/health-status.flux` producing `health_status` per component (data-model.md Health Status.state, Device.status), scheduled every minute and using the same two thresholds as gap detection
 - [ ] T040 [US4] Mount the NAS data volume read-only in the `homeassistant` service in `compose/docker-compose.yml`, configure `systemmonitor` for that path in `homeassistant/packages/health.yaml`, add a `storage` component to `influxdb/tasks/health-status.flux` (data-model.md Health Status.component) (FR-022)
 - [ ] T041 [US4] As a secondary source, detect refused-access responses in the importer client and write them to `health` in `importer/src/myenergi_importer/client.py` and `importer/src/myenergi_importer/influx.py` (cause `access`)
 - [ ] T042 [US4] Build the dashboard "Health & gaps" in `grafana/dashboards/health-gaps.json` showing current state, last reported times, a free-space panel with the 15% warning threshold (FR-022, SC-011), gap list with causes (repaired gaps shown distinctly, with their cause), and the gap rendered as gaps (not zero) in time series
 - [ ] T043 [US4] Set the Grafana time-series panels in `grafana/dashboards/live-daily.json` so missing data is shown as a gap (no null-as-zero) (FR-007)
-- [ ] T044 [US4] Verify by blocking the NAS internet access for 20 minutes: gap appears with cause, health flags within 15 minutes (SC-005)
-- [ ] T045 [US4] Verify access-loss detection (SC-005): temporarily set a wrong API key for the integration, confirm the health view shows `access_problem` within 15 minutes and the gap has cause `access` (data-model.md Collection Gap.cause), then restore the key
+- [ ] T044 [US4] Verify by blocking the NAS internet access for 20 minutes: gap appears with cause `connection` and the health view flags it within 10 minutes (SC-005)
+- [ ] T045 [US4] Verify access-loss detection (SC-005): temporarily set a wrong API key for the integration, confirm the health view shows `access_problem` within 10 minutes and the gap has cause `access` (data-model.md Collection Gap.cause), then restore the key
 
 **Checkpoint**: gaps and health trustworthy.
 
