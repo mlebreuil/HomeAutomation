@@ -4,7 +4,7 @@ datasources:
     uid: influxdb
     type: influxdb
     access: proxy
-    url: http://influxdb:8086
+    url: http://127.0.0.1:8086
     isDefault: true
     jsonData:
       version: Flux

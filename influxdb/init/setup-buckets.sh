@@ -10,8 +10,10 @@ export INFLUX_TOKEN="${DOCKER_INFLUXDB_INIT_ADMIN_TOKEN}"
 TOKENS_FILE=/var/lib/influxdb2/consumer-tokens.env
 
 make_bucket() { # name retention
-  if influx bucket list --org "$ORG" --name "$1" --hide-headers 2>/dev/null | grep -q .; then
-    echo "bucket $1 exists"
+  existing_id=$(influx bucket list --org "$ORG" --name "$1" --hide-headers 2>/dev/null | cut -f1)
+  if [ -n "$existing_id" ]; then
+    INFLUX_ORG="$ORG" influx bucket update --id "$existing_id" --retention "$2" >/dev/null
+    echo "bucket $1 retention set to $2"
   else
     influx bucket create --org "$ORG" --name "$1" --retention "$2" >/dev/null
     echo "bucket $1 created"
@@ -22,8 +24,8 @@ bucket_id() {
   influx bucket list --org "$ORG" --name "$1" --hide-headers | cut -f1
 }
 
-# energy_raw is created by the image's setup step with a 730d (2 years) retention.
-make_bucket energy_raw 730d
+# energy_raw keeps full history indefinitely; summaries are also retained indefinitely.
+make_bucket energy_raw 0s
 make_bucket energy_hourly 0
 make_bucket energy_daily 0
 make_bucket energy_monthly 0
@@ -46,6 +48,6 @@ umask 077
   echo "INFLUXDB_TOKEN_HOMEASSISTANT=$(make_token homeassistant --write-bucket "$RAW" --write-bucket "$HEALTH")"
   echo "INFLUXDB_TOKEN_IMPORTER=$(make_token importer --write-bucket "$RAW" --write-bucket "$HEALTH" --read-bucket "$RAW" --read-bucket "$HEALTH")"
   echo "INFLUXDB_TOKEN_GRAFANA=$(make_token grafana --read-bucket "$RAW" --read-bucket "$HOURLY" --read-bucket "$DAILY" --read-bucket "$MONTHLY" --read-bucket "$HEALTH")"
-  echo "INFLUXDB_TOKEN_TASKS=$(make_token tasks --read-bucket "$RAW" --read-bucket "$HEALTH" --write-bucket "$HOURLY" --write-bucket "$DAILY" --write-bucket "$MONTHLY" --write-bucket "$RAW" --write-bucket "$HEALTH")"
+  echo "INFLUXDB_TOKEN_TASKS=$(make_token tasks --read-bucket "$RAW" --read-bucket "$HEALTH" --write-bucket "$HOURLY" --write-bucket "$DAILY" --write-bucket "$MONTHLY" --write-bucket "$RAW" --write-bucket "$HEALTH" --write-tasks)"
 } > "$TOKENS_FILE"
 echo "consumer tokens written to $TOKENS_FILE (copy them into compose/.env, then delete the file)"

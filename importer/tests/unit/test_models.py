@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -86,6 +86,32 @@ def test_writer_writes_buckets_and_counts_drops():
     w.record_dropped(3, "history")
     assert [c["bucket"] for c in calls] == ["energy_raw", "health"]
     assert "count=3i" in calls[1]["record"].to_line_protocol()
+
+
+def test_writer_records_backfill_run_in_health_bucket():
+    calls = []
+
+    class Fake:
+        def write(self, **kw):
+            calls.append(kw)
+
+    settings = Settings(hub_serial="x", api_key="y", influxdb_org="home", influxdb_token="t")
+    writer = Writer(settings, write_api=Fake())
+    writer.record_backfill_run(
+        run_id="run-1",
+        kind="initial",
+        outcome="complete",
+        range_start=date(2026, 1, 1),
+        range_end=date(2026, 1, 2),
+        points_written=22,
+        earliest_available=date(2026, 1, 1),
+    )
+
+    assert calls[0]["bucket"] == "health"
+    line = calls[0]["record"].to_line_protocol()
+    assert line.startswith("backfill_run,run_id=run-1 ")
+    assert 'outcome="complete"' in line
+    assert "points_written=22i" in line
 
 
 def test_devices_from_status_are_three_phase_without_serial():

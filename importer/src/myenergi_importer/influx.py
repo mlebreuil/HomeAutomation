@@ -8,7 +8,7 @@ repeated backfill never creates duplicates (FR-013).
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from influxdb_client import InfluxDBClient, Point, WritePrecision
 from influxdb_client.client.write_api import SYNCHRONOUS
@@ -78,6 +78,30 @@ class Writer:
         if points:
             self._write.write(bucket=HEALTH_BUCKET, org=self._org, record=points)
         return len(points)
+
+    def record_backfill_run(
+        self,
+        *,
+        run_id: str,
+        kind: str,
+        outcome: str,
+        range_start: date,
+        range_end: date,
+        points_written: int,
+        earliest_available: date,
+    ) -> None:
+        point = (
+            Point("backfill_run")
+            .tag("run_id", run_id)
+            .field("kind", kind)
+            .field("outcome", outcome)
+            .field("range_start", range_start.isoformat())
+            .field("range_end", range_end.isoformat())
+            .field("points_written", int(points_written))
+            .field("earliest_available", earliest_available.isoformat())
+            .time(datetime.now(UTC), WritePrecision.S)
+        )
+        self._write.write(bucket=HEALTH_BUCKET, org=self._org, record=point)
 
     def record_dropped(self, count: int, source: str) -> None:
         """Invalid values are dropped, never written as zero, and counted in `health`."""

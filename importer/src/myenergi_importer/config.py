@@ -21,7 +21,7 @@ def _required(env: dict[str, str], name: str) -> str:
 class Settings:
     hub_serial: str = field(repr=False)
     api_key: str = field(repr=False)
-    influxdb_url: str = "http://influxdb:8086"
+    influxdb_url: str = "http://127.0.0.1:8086"
     influxdb_org: str = ""
     influxdb_token: str = field(default="", repr=False)
     timezone: str = "UTC"
@@ -41,7 +41,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
     return Settings(
         hub_serial=serial,
         api_key=api_key,
-        influxdb_url=env.get("INFLUXDB_URL", "http://influxdb:8086"),
+        influxdb_url=env.get("INFLUXDB_URL", "http://127.0.0.1:8086"),
         influxdb_org=_required(env, "INFLUXDB_ORG"),
         influxdb_token=_required(env, "INFLUXDB_TOKEN_IMPORTER"),
         timezone=env.get("TZ", "UTC") or "UTC",

@@ -25,8 +25,8 @@
 ### Session 2026-11-22
 
 - Q: How should the solar-powered share of EV charging be calculated when the house also draws grid power at the same moment? → A: Grid-based: per time slice, EV energy minus the EV's share of grid import is solar; charging with no grid import counts as 100% solar.
-- Q: For how long should full-resolution data be kept before being reduced to coarser summaries? → A: 2 years of full resolution; coarser summaries kept for the whole history.
-- Q: Who should be able to open the dashboards and exports? → A: Anyone on the home network who signs in with the shared read-only household viewer account (view and export); no access from outside the home. (Amended after analysis: the constitution requires authentication for network-exposed services.)
+- Q: For how long should full-resolution data be kept before being reduced to coarser summaries? → A: Keep full-resolution data and coarser summaries for the whole history.
+- Q: Who should be able to open the dashboards and exports? → A: Household members on the home network, using the shared read-only viewer account for viewing and exporting. The household operator is responsible for restricting network access to the home; this project does not configure or verify NAS/router firewall or port-forwarding rules.
 - Q: How quickly should a loss of cloud access (expired or revoked) be visible in the health view? → A: Within 15 minutes, same as other outages.
 - Q: Should real sample data from the API discovery be committed to the repository? → A: Only anonymised excerpts; full raw samples stay local, outside the repository.
 
@@ -214,15 +214,17 @@ the file opens in a spreadsheet with correct values.
 - **FR-004**: The system MUST collect at the finest resolution the cloud allows, within the
   cloud's usage limits.
 - **FR-005**: The system MUST store all collected data at home and keep it for many years.
-- **FR-006**: The system MUST retain full-resolution data (the finest the cloud provides) for
-  2 years, and MUST keep hourly, daily, monthly and yearly summaries for the entire history,
-  so storage stays within the home hardware's limits while yearly analysis remains possible.
+- **FR-006**: The system MUST retain full-resolution data (the finest the cloud provides),
+  hourly, daily and monthly summaries for the entire history. Yearly summaries MUST be derived
+  on demand from the monthly summaries; yearly summary points MUST NOT be persisted.
 - **FR-007**: The system MUST NOT record missing data as zero; periods without data MUST be
   visible as gaps.
 - **FR-008**: The system MUST record when the collector, the cloud connection or any device
   was not reporting, so every gap can be explained.
 - **FR-009**: The system MUST provide daily, monthly and yearly views of consumption, import,
-  export and EV charging, plus production and self-consumption rate.
+  export and EV charging, plus production and self-consumption rate. Yearly views MUST aggregate
+  monthly summaries by local calendar year and recompute ratios from annual totals, not average
+  monthly ratios.
 - **FR-010**: The system MUST compute and display how much EV charging energy was
   solar-powered, as an amount and a percentage, for any chosen period. In each time slice, the
   grid-powered part of the EV charging energy is the EV's share of grid import (never more than
@@ -253,7 +255,10 @@ the file opens in a spreadsheet with correct values.
   correct across daylight-saving changes.
 - **FR-021**: The dashboards, queries and exports MUST be available to household members on
   the home network through a shared read-only viewer account, and MUST NOT be reachable from
-  outside the home network. Changing data or settings MUST require a separate admin login.
+  outside the home network. The household operator is responsible for configuring and
+  maintaining NAS/router firewall and port-forwarding controls that enforce this boundary;
+  network-perimeter enforcement is outside this project's implementation scope. Changing data
+  or settings MUST require a separate admin login.
 - **FR-022**: The health view MUST show the free space of the data storage and MUST flag a
   warning when less than 15% is free (threshold configurable), so storage problems are visible
   before collection is affected.
@@ -292,8 +297,9 @@ the file opens in a spreadsheet with correct values.
   visible in the health view within 15 minutes of starting; a device that stops reporting is
   flagged after the configured device silence period (default 15 minutes).
 - **SC-006**: Daily patterns are visible at the finest resolution documented in discovery for
-  the most recent 2 years, and daily/monthly/yearly summaries cover the entire
-  history.
+  the entire history available from the source, and daily/monthly/yearly summaries cover the
+  entire history. For each local calendar year, annual energy totals equal the sum of its monthly
+  summaries and annual ratios are recomputed from those totals.
 - **SC-007**: After initial backfill, imported totals match the vendor app's totals within 2%
   for the same period.
 - **SC-008**: Exporting one year of daily data completes in under one minute and opens
@@ -306,8 +312,10 @@ the file opens in a spreadsheet with correct values.
 
 ## Assumptions
 
-- Users are members of one household; access is from the home network only, through a shared
-  read-only viewer account (FR-021).
+- Users are members of one household; access is intended to be from the home network through a
+  shared read-only viewer account (FR-021). The household operator configures and verifies the
+  NAS/router network perimeter; this project does not provision or test firewall and
+  port-forwarding rules.
 - First version covers one site with one Zappi and one Harvi, both three-phase.
 - All data comes from the myenergi cloud; nothing is read directly from the devices on the
   local network in this version, and the SolarEdge inverter is deferred to a later feature.
@@ -323,7 +331,7 @@ the file opens in a spreadsheet with correct values.
   from time-aligned flows at the finest resolution available; the basis is stated in the
   views.
 - Silence thresholds and downsampled resolutions are configurable, with defaults chosen at
-  planning. Full-resolution retention is fixed at 2 years.
+  planning. Full-resolution data is retained for the entire history.
 - Cloud access credentials are provided by the household at deployment and kept outside the
   repository. The platform runs on the home server under the project constitution; specific
   tools are decided at planning.

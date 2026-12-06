@@ -1,136 +1,179 @@
-# NAS prerequisites for deployment and testing
+# Simple NAS setup (Synology Drive sync)
 
-What must exist on the Synology before the stack is deployed and tested over SSH (tasks T031 and
-later). The goal is a **dedicated, tightly limited deploy account**. Docker access on a Synology
-is effectively root on the NAS, so the controls below limit who can use the account and from
-where; they are not a barrier against what a docker user could do.
+Use a Synology Drive sync task to copy the project from the workstation to the NAS. The project
+files live in `repo/`; persistent service data lives alongside that folder, outside the sync
+destination.
 
-Menu names and paths are those of DSM 7 and may differ slightly on your version. Check each item
-on the NAS and fix this document if it is wrong.
+## Before setup
 
-## 1. Software on the NAS
+- Install Synology Container Manager.
+- Use the existing NAS admin account for SSH and confirm `sudo docker compose version` works.
+- Create a shared folder such as `docker/homeautomation`, included in the Synology backup.
+- Network-perimeter security is the household operator's responsibility. Configure the NAS
+  firewall and router so the NAS and its services are reachable only from the home network; do
+  not create internet-facing port forwards for SSH, Home Assistant, Grafana or InfluxDB. This
+  project does not configure or verify those firewall or router rules.
+- All Compose services use host networking and bind directly to NAS ports 8123 (Home Assistant),
+  3000 (Grafana) and 8086 (InfluxDB); those ports must be available. The services reach InfluxDB
+  through `127.0.0.1:8086`. There are no Compose port mappings in host-network mode.
+- Set up Synology Drive Server and a workstation sync task that can write to the shared folder.
 
-| Item | Notes |
-|---|---|
-| DSM 7.x | Record the exact version in `docs/inventory.md`. |
-| Container Manager | Provides `docker` and `docker compose`. Check with `docker compose version` over SSH. |
-| Git | Install the **Git Server** package from Package Center (it provides the `git` command). Check with `git --version`. |
-| Internet access from the NAS | Needed for image pulls, for Home Assistant to install `pymyenergi` on first start (`homeassistant/custom_components/myenergi/VERSION.md`), and for the myenergi cloud. |
+## Sync the project
 
-## 2. Project folder
+Create a one-way sync task from the project folder on the workstation to
+`docker/homeautomation/repo/` on the NAS. Adjust `/volume1` if the shared folder is on another
+volume. Keep the project's directory structure intact: Compose uses paths relative to its file and
+builds the importer from its source directory. Use `repo/` only for the project files; do not set
+the sync destination to `docker/homeautomation/`, which also contains persistent service data.
 
-1. Create a shared folder (for example `docker`) with a subfolder `homeautomation`. This is the
-   folder covered by the Synology backup (FR-019).
-2. Layout used by the compose file (`NAS_VOLUME_ROOT` points at it):
-   - `homeautomation/repo/`: the git clone of this repository;
-   - `homeautomation/influxdb/{data,config}`, `homeautomation/grafana/data`,
-     `homeautomation/homeassistant`, `homeautomation/importer`: container data (bind mounts).
-3. Set `NAS_VOLUME_ROOT=/volume1/docker/homeautomation` (adjust the volume) in `compose/.env`.
+Git-ignored files are not automatically excluded from Synology Drive. Exclude `compose/.env` and
+any existing legacy `homeassistant/secrets.yaml` from the sync task; if the task cannot exclude
+them, use a sync source that does not contain them. A new `homeassistant/secrets.yaml` is no
+longer required. After the initial sync completes, create the NAS-only environment file. Do not
+put credentials in the synced source:
 
-## 3. The deploy account
+```sh
+cd /volume1/docker/homeautomation/repo
+cp compose/.env.example compose/.env
+```
 
-1. **Create a user** (Control Panel → User & Group → Create), for example `deploy`, used by
-   nothing else.
-2. **Group**: DSM lets only members of the `administrators` group log in over SSH, so the account
-   must be in it. There is no supported workaround.
-3. **Applications**: Control Panel → User & Group → edit `deploy` → *Permissions / Applications*:
-   **deny every DSM application**. The account then cannot use the web UI, File Station or
-   other services, only SSH.
-4. **Shared folders**: read/write on `docker` only; no access to any other shared folder. Treat
-   this as hygiene, not a hard limit (see the note at the top).
-5. **Quota and other services**: no SMB/FTP/Drive access for this account.
+`cd` switches to the synced project root so the following relative paths resolve correctly. Run
+the `cp` command only when `compose/.env` does not already exist: `cp` overwrites an existing
+destination. Edit the new file on the NAS and enter the required values.
 
-## 4. SSH access
+Set `NAS_VOLUME_ROOT` in `compose/.env` to the shared folder path, not the `repo/` subdirectory:
 
-1. Enable SSH: Control Panel → Terminal & SNMP → *Enable SSH service*. Consider a non-default
-   port.
-2. **Key only**: create a dedicated key pair on the workstation (`ssh-keygen -t ed25519 -f
-   ~/.ssh/nas-deploy`, no passphrase, so a session can run non-interactively) and add the public
-   key to `~deploy/.ssh/authorized_keys` on the NAS (mode `600`, `.ssh` mode `700`, home
-   directory not group- or world-writable). Disable password login for SSH where DSM allows it,
-   or use a very long unique password you never reuse.
-3. **Alias** in `~/.ssh/config` on the workstation:
+```text
+NAS_VOLUME_ROOT=/volume1/docker/homeautomation
+```
 
-   ```text
-   Host nas-deploy
-     HostName <nas address>
-     User deploy
-     IdentityFile ~/.ssh/nas-deploy
-     IdentitiesOnly yes
-   ```
+The stack stores persistent data under that data root in `influxdb/`, `grafana/`, `homeassistant/`
+and `importer/`, separate from the synced project files. Restrict access to the environment file:
 
-4. **Firewall**: Control Panel → Security → Firewall: allow SSH only from the workstation's IP
-   address; deny it from everywhere else. Keep the NAS off the internet (no port forward to SSH).
+```sh
+sudo chmod 600 /volume1/docker/homeautomation/repo/compose/.env
+```
 
-## 5. Docker access
+`chmod 600` restricts the environment file to its owner (read and write); other users cannot
+read or modify it. Adjust `/volume1` in the command if the shared folder is on another volume.
 
-Container Manager's socket is normally usable by root only. Pick the least permissive option that
-works, and record which one you chose:
+Create the host-side directories used by the Compose bind mounts before starting the stack:
 
-- **Preferred**: `sudo` limited to the docker binaries. Create `/etc/sudoers.d/deploy` (mode
-  `440`, owner root) with a line such as
-  `deploy ALL=(root) NOPASSWD: /usr/local/bin/docker`. Find the real path with `which docker`
-  and use the same path (and only that binary). Commands then run as `sudo docker compose ...`.
-- **Alternative**: add `deploy` to a docker group and give that group the socket. DSM updates can
-  reset this; re-check after each update.
+```sh
+mkdir -p /volume1/docker/homeautomation/influxdb/data \
+  /volume1/docker/homeautomation/influxdb/config \
+  /volume1/docker/homeautomation/grafana/data \
+  /volume1/docker/homeautomation/homeassistant \
+  /volume1/docker/homeautomation/importer
+sudo chown -R 472:0 /volume1/docker/homeautomation/grafana/data
+sudo chown -R 10001:10001 /volume1/docker/homeautomation/importer
+sudo chmod u+rwx /volume1/docker/homeautomation/grafana/data
+sudo chmod u+rwx /volume1/docker/homeautomation/importer
+```
 
-Either way the account can start any container, so it can read any file on the NAS. That is why
-sections 3, 4 and 8 matter.
+Replace the base path with the value of `NAS_VOLUME_ROOT` in `compose/.env`. `mkdir -p` creates
+missing directories and leaves existing data untouched; run it again safely if needed.
+Grafana runs as UID 472, and the importer runs as UID/GID 10001. The `chown` commands assign those
+owners to their data folders; `chmod u+rwx` gives each owner permission to read, write and enter
+its directory. These commands affect only the two service data folders.
 
-## 6. Git on the NAS
+## Start or update the stack
 
-1. As `deploy` on the NAS, create a deploy key: `ssh-keygen -t ed25519 -f ~/.ssh/github-deploy`
-   (no passphrase).
-2. In the GitHub repository: Settings → Deploy keys → add the public key, **read-only**
-   (do not tick "Allow write access"). The NAS can pull but never push.
-3. Clone the repository over SSH into `homeautomation/repo/`.
-4. Updates flow one way: commit and push from the workstation, then `git pull` on the NAS.
+Over SSH, run:
 
-## 7. Secrets on the NAS
+```sh
+cd /volume1/docker/homeautomation/repo
+sudo docker compose --env-file compose/.env -f compose/docker-compose.yml config --quiet
+sudo docker compose --profile jobs --env-file compose/.env -f compose/docker-compose.yml build importer
+sudo docker compose --env-file compose/.env -f compose/docker-compose.yml up -d
+```
 
-- `compose/.env` lives **only on the NAS**: owner `deploy`, mode `600`. It holds the myenergi hub
-  serial and API key, the InfluxDB, Grafana and Home Assistant tokens, and the time zone
-  (`TZ`) and `NAS_VOLUME_ROOT`.
-- `homeassistant/secrets.yaml` likewise (gitignored, mode `600`).
-- Commands run with these files but never print them. Nothing from them is copied back into the
-  repository (SC-009).
+The commands run from the project root:
 
-## 8. Limits of the deploy session
+- `cd` selects that root; Compose resolves its relative paths from the Compose file.
+- `config --quiet` validates the Compose file and its environment-variable substitutions without
+  printing the resolved configuration. Without `--quiet`, the output may include secret values.
+- `build importer` builds the importer image from `../importer`; it does not run the importer.
+  `--profile jobs` includes this normally inactive service in the build. Its `network: host`
+  build setting lets build steps such as `pip install` use the NAS's network for DNS and PyPI
+  access. Separately, all running services use host networking, so service URLs use
+  `127.0.0.1` and the Compose `ports:` mappings are unnecessary. This runtime setting is in the
+  Compose file; do not add a `--network` flag to the build command.
+- `up -d` creates or updates the regular stack services and leaves them running in the background.
+  It does not start the importer because that service is restricted to the `jobs` profile.
 
-- One account, one key, one allowed source IP.
-- Time-boxed: disable the account when deployment and tests are finished (section 9).
-- Optional, stricter: a forced command in `authorized_keys` (`command="/path/to/deploy-wrapper"`)
-  that only allows a fixed set of actions (`pull`, `up`, `down`, `ps`, `logs`, `run-job`,
-  `exec`). Much tighter, but less flexible when debugging. Decide before the first session.
+For an update, let Synology Drive finish syncing the changed project files to `repo/`, then apply
+them:
 
-## 9. Teardown after the deployment and tests
+```sh
+cd /volume1/docker/homeautomation/repo
+sudo docker compose --env-file compose/.env -f compose/docker-compose.yml config --quiet
+sudo docker compose --profile jobs --env-file compose/.env -f compose/docker-compose.yml build importer
+sudo docker compose --env-file compose/.env -f compose/docker-compose.yml up -d
+```
 
-- Disable or delete the `deploy` account and remove its keys.
-- Remove `/etc/sudoers.d/deploy` (or the docker group membership).
-- Delete the read-only deploy key from the GitHub repository settings.
-- Remove the SSH firewall allow rule, and disable SSH if it was only enabled for this.
-- If the account is reused later for updates, keep only the pieces needed.
-- Rotate the myenergi API key and the InfluxDB tokens if there is any doubt about exposure
-  during the session.
+The update commands validate the synced Compose configuration, rebuild the importer image, then
+apply the stack changes. Rebuilding is needed when importer source, `Dockerfile` or
+`pyproject.toml` changes; it can be skipped for updates that only change mounted configuration
+such as Home Assistant or Grafana files. After changing `homeassistant/configuration.yaml` or a
+package, restart Home Assistant so it reloads those mounted files:
 
-## 10. Tests that need something other than SSH
+```sh
+sudo docker compose --env-file compose/.env -f compose/docker-compose.yml restart homeassistant
+```
 
-- **Internet outage (T044, SC-005)**: block the NAS's internet access for about 20 minutes, with
-  a DSM firewall or router rule that you apply. As an approximation, the Home Assistant
-  container's network can be cut; agree which before the test.
-- **Storage warning (SC-011)**: lower the warning threshold temporarily instead of filling the
-  volume.
-- **Home Assistant owner account and token (T031)**: created in the browser by you
-  ([setup-homeassistant.md](setup-homeassistant.md)).
+## Run or schedule importer jobs
 
-## 11. Checklist
+The importer is a one-shot Compose job. `up -d` does not start it, and its `restart: "no"` policy
+means Docker will not restart it automatically. After the repair command is implemented (task
+T051), you can run it manually over SSH whenever needed:
 
-- [ ] DSM 7, Container Manager and Git Server installed; versions recorded
-- [ ] Shared folder `docker/homeautomation` created and included in the Synology backup
-- [ ] `deploy` user: administrators group, all DSM applications denied, access to `docker` only
-- [ ] SSH enabled, key-only, restricted to the workstation IP in the firewall
-- [ ] Docker access granted by `sudo` for the docker binary (or the group alternative)
-- [ ] Read-only GitHub deploy key added; repository cloned into `repo/`
-- [ ] `compose/.env` and `homeassistant/secrets.yaml` created on the NAS, mode `600`
-- [ ] Decision on the plain account or the forced-command wrapper
-- [ ] Teardown planned (section 9)
+```sh
+cd /volume1/docker/homeautomation/repo
+sudo docker compose --profile jobs --env-file compose/.env -f compose/docker-compose.yml run --rm importer repair
+```
+
+To run repairs daily, create a **User-defined script** task in DSM **Control Panel → Task
+Scheduler → Create → Scheduled Task**. Run it as `root`, choose a daily time, and use the same
+command without `sudo`:
+
+```sh
+cd /volume1/docker/homeautomation/repo
+docker compose --profile jobs --env-file compose/.env -f compose/docker-compose.yml run --rm importer repair
+```
+
+The scheduled invocation and manual command are identical apart from `sudo`. The task runs once
+and exits; it does not create a continuously running container. The stack, including InfluxDB,
+must be running. Review the Task Scheduler run result if a scheduled run fails.
+
+The initial history backfill is a separate one-time job. The `energy_raw` bucket must have
+retention set to **Never** so it can keep the full history. On an existing InfluxDB installation,
+open **Data → Buckets**, edit `energy_raw`, select **Never** for retention, and save. The init
+script applies this policy automatically when it runs on a new deployment; it does not rerun
+automatically on an existing NAS.
+
+Then run the backfill manually:
+
+```sh
+sudo docker compose --profile jobs --env-file compose/.env -f compose/docker-compose.yml run --rm importer backfill
+```
+
+The default start date is 2021-02-01, based on discovery; use `--start-date YYYY-MM-DD` to
+override it. The importer saves its progress under `/data/backfill-progress.json` in the
+persistent importer volume. If the cloud rate-limits a run, it exits as partial; run the same
+command again later to resume from the saved date. Each run first requests hub status to discover
+the Zappi device serial, then makes one history request per day. If a write fails, progress is
+saved only after a successful day, so rerunning the same command after fixing the issue retries
+that day. The import can take a while; it is not started automatically.
+
+Keep the secret files excluded from sync, and keep persistent data outside the sync destination.
+Home Assistant's first-time account and integration setup is described in
+[setup-homeassistant.md](setup-homeassistant.md).
+
+## Deployment checklist
+
+- [ ] Container Manager is installed and `sudo docker compose version` works over SSH
+- [ ] Synology Drive sync task copies workstation project files to `docker/homeautomation/repo/`
+- [ ] `compose/.env` and any legacy `homeassistant/secrets.yaml` are excluded from sync; `.env` is created on the NAS and protected
+- [ ] `NAS_VOLUME_ROOT` points to the shared folder included in Synology backup
+- [ ] Compose configuration validates and the stack starts

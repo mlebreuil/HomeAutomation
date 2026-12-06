@@ -34,10 +34,16 @@ Storage is time-series (InfluxDB). Names below are the contract; see
 - **Fields**: `production_wh`, `consumption_wh`, `import_wh`, `export_wh`, `ev_wh`,
   `ev_solar_wh`, `ev_grid_wh`, `self_consumption_ratio`, `ev_solar_ratio`, `coverage` (share of
   the period that had data).
-- **Rules**: computed from per-minute cloud records (research.md R3). `ev_grid_wh` is the sum
-  over minutes of `min(ev, import)`; `ev_solar_wh = ev_wh - ev_grid_wh`.
-  `self_consumption_ratio = (production - export) / production` when production > 0.
-  Ratios for any period are computed from the period's summed energies.
+- **Rules**: hourly, daily and monthly summaries are computed from per-minute cloud records
+  (research.md R3). `ev_grid_wh` is the sum over minutes of `min(ev, import)`;
+  `ev_solar_wh = ev_wh - ev_grid_wh`. `self_consumption_ratio = (production - export) /
+  production` when production > 0. `ev_solar_ratio = ev_solar_wh / ev_wh` when `ev_wh > 0`.
+  Ratios for any period are computed from that period's summed energies.
+- **Yearly views**: derived on demand from `energy_monthly`, grouped by local calendar year;
+  no yearly points or bucket are stored. Sum additive energy fields, then recompute ratios from
+  the annual sums rather than averaging monthly ratios. Calculate yearly `coverage` as the
+  duration-weighted combination of monthly coverage values using each month's actual duration
+  in the configured time zone.
 
 ### Collection Gap (points in `health`)
 - **Fields**: `start`, `end`, `cause` (`collector`, `connection`, `cloud`, `access`, `device`),

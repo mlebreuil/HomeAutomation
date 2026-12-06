@@ -28,8 +28,9 @@ must be confirmed by the discovery story before dependent tasks are finalised. D
 ## R2. Live collection path
 
 - **Decision**: Home Assistant + `ha-myenergi` → built-in InfluxDB integration → InfluxDB.
-- **Rationale**: constitution Principle VI names both. The InfluxDB integration is configured in
-  YAML (declarative, Principle III) and writes every entity state change.
+- **Rationale**: constitution Principle VI names both. Configure the InfluxDB connection through
+  the Home Assistant UI config entry; keep supported entity filters and measurement options in
+  YAML. The integration writes every included entity state change.
 - **Live data layout**: the integration writes its native layout (measurement `ha_native`, tag
   `entity_id`). A Flux task normalises it into `myenergi_live` using a committed entity map
   (`influxdb/tasks/entity-map.csv`). The integration's current options are verified at
@@ -43,9 +44,11 @@ must be confirmed by the discovery story before dependent tasks are finalised. D
 
 ## R3. Canonical series for summaries and solar share
 
-- **Decision (confirmed by discovery, with changes)**: daily/monthly/yearly figures and
-  the solar share are computed from the cloud's 1-minute history records (importer output),
-  because these are energy values per minute and complete after repair. Changes found:
+- **Decision (confirmed by discovery, with changes)**: daily and monthly figures and the
+  solar share are computed from the cloud's 1-minute history records (importer output), because
+  these are energy values per minute and complete after repair. Yearly views are derived from
+  the monthly summaries at query time; they are not computed from raw records or persisted
+  separately. Changes found:
   history values are **joules per minute** (converted to Wh at import); **house consumption is
   not provided** and is derived as import + generation - export (to be validated in T053); EV energy
   is `h1d + h1b`; history rows are sparse (a missing field means zero, a missing row means no data);
@@ -64,13 +67,16 @@ must be confirmed by the discovery story before dependent tasks are finalised. D
 ## R4. Storage design and sizing
 
 - **Decision (confirmed by discovery: the data volume is unchanged, history is one device)**:
-  InfluxDB 2.7 line with buckets `energy_raw` (2 years), `energy_hourly`,
+  InfluxDB 2.7 line with buckets `energy_raw` (infinite retention), `energy_hourly`,
   `energy_daily`, `energy_monthly` (infinite), and `health` (1 year). Flux tasks downsample.
+- Yearly views aggregate the indefinitely retained `energy_monthly` points by local calendar
+  year; no `energy_yearly` bucket or scheduled yearly downsampling task is needed.
 - **Rationale**: Home Assistant's built-in integration supports InfluxDB 1.x and 2.x; 2.x
   provides buckets with retention and tasks without extra tools (constitution: retention and
   downsampling defined).
 - **Sizing**: about 15 fields × 525,600 minutes ≈ 8 million points per device per year before
-  compression; typically tens of MB per year on disk. Well within the DS725+ limits.
+  compression; typically tens of MB per year on disk. Storage grows over time, so free-space
+  monitoring (FR-022) is required.
 - **Alternatives considered**: InfluxDB 3 (rejected: unsupported by the built-in integration at
   planning time *(verify)*); Home Assistant recorder only (rejected: poor long-term history).
 
@@ -78,8 +84,11 @@ must be confirmed by the discovery story before dependent tasks are finalised. D
 
 - **Decision**: four services in one Compose project: `homeassistant`, `influxdb`, `grafana`,
   `importer`. All tags pinned to a specific stable version at implementation (exact tags
-  recorded in `compose/docker-compose.yml`), none privileged, memory limits per container,
-  restart policy `unless-stopped`; the importer is a scheduled job.
+  recorded in `compose/docker-compose.yml`), none privileged, and memory limits per container.
+  All runtime services use host networking so they use the NAS DNS configuration; services
+  connect to InfluxDB through `127.0.0.1:8086`, and the Compose `ports:` mappings are omitted.
+  Long-running services use restart policy `unless-stopped`; the importer is a one-shot job with
+  `restart: "no"`, invoked manually or daily by Synology Task Scheduler.
 - **Rationale**: constitution Platform constraints.
 - **Alternatives considered**: Home Assistant OS in a VM (rejected: heavier, outside the
   Container Manager rule).
@@ -88,8 +97,8 @@ must be confirmed by the discovery story before dependent tasks are finalised. D
 
 - **Decision**: bind-mount volumes under one folder on the NAS shared volume (for example
   `/volume1/docker/homeautomation/{homeassistant,influxdb,grafana,importer}`), included in the
-  household's Synology backup task. Secrets in `compose/.env` and `homeassistant/secrets.yaml`
-  (ignored by git); `.example` files list variable names only.
+  household's Synology backup task. Secrets are in `compose/.env` (ignored by git); the
+  InfluxDB connection entry and its token are stored in Home Assistant's persistent `.storage`.
 - **Caveat**: InfluxDB should be backed up with its own backup command (consistent snapshot)
   as well as with the file-level backup; planned as a scheduled task.
 

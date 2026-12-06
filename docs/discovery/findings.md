@@ -50,6 +50,8 @@ not collected as measurements (FR-017).
 ### History (`/cgi-jday-Z<serial>-<YYYY-MM-DD>` per minute, `/cgi-jdayhour-Z<serial>-<YYYY-MM-DD>` per hour)
 
 Response: `{"U<serial>": [row, ...]}`, one row per minute (or hour). Observed.
+The history URL uses the Zappi device serial (`sno`) discovered from hub status; the hub serial
+is used only for Digest authentication.
 
 | Field | Meaning | Unit | Phase breakdown | Status |
 |---|---|---|---|---|
@@ -83,7 +85,9 @@ per-phase fields, voltage or frequency.
   fields only, `h1d` + `h1b` (inferred: EV load, diverted plus boosted). There is no per-phase EV
   energy in history.
 - **House consumption**: **not provided directly** in either source. It has to be derived:
-  consumption = import + generation - export (inferred; validate in T053).
+  consumption = import + generation - export (inferred; validate in T053). The importer omits
+  this derived value when the formula is negative, while retaining the other measurements and
+  recording the omitted value in the `health` bucket.
 - **Harvi**: live clamps only (generation per phase). **No history** (see section 4).
 
 ## 4. History

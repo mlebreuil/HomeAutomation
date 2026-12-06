@@ -7,27 +7,13 @@ homeassistant:
 recorder:
   purge_keep_days: 10
 
-# Live values go to InfluxDB through the built-in integration (constitution Principle VI).
-# Every point is written as measurement `ha_native` with tag `entity_id`. Only myenergi entities
-# and the health probes are written. Entity IDs contain the device name, which contains a serial,
-# so the filter uses globs by device kind; T031 confirms the globs match what the integration
-# creates, and any new probe entity must use a `health_` name (homeassistant/packages/health.yaml).
+# Configure the InfluxDB connection in Home Assistant under Settings > Devices & services.
+# Keep supported YAML options here: only serial-free helper sensors and health probes are written
+# as `ha_native`. The raw integration entity IDs can contain serials, so do not include them.
 influxdb:
-  api_version: 2
-  host: influxdb
-  port: 8086
-  ssl: false
-  token: !secret influxdb_token
-  organization: !secret influxdb_org
-  bucket: energy_raw
   override_measurement: ha_native
   include:
     entity_globs:
-      - sensor.myenergi_*
-      - sensor.zappi_*
-      - sensor.harvi_*
-      - binary_sensor.myenergi_*
-      - binary_sensor.zappi_*
-      - binary_sensor.harvi_*
+      - sensor.myenergi_helper_*
       - sensor.health_*
       - binary_sensor.health_*

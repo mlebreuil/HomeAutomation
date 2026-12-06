@@ -2,7 +2,7 @@
 
 Prerequisites: Synology DS725+ with Container Manager, the myenergi hub serial and API key,
 a shared folder for volumes included in the Synology backup. For deployment and testing over SSH
-(account, key, firewall, Docker access, git deploy key), see
+(using Synology Drive to sync project files to the NAS), see
 [docs/nas-prerequisites.md](../../docs/nas-prerequisites.md).
 
 ## 1. Discovery (story 1)
@@ -14,8 +14,17 @@ a shared folder for volumes included in the Synology backup. For deployment and 
 ## 2. Start the stack
 1. `docker compose -f compose/docker-compose.yml config` must succeed.
 2. `docker compose -f compose/docker-compose.yml up -d`.
-3. Create the Home Assistant owner account and a long-lived access token (profile page, Security tab), and put the token in `compose/.env` as the Home Assistant API token. Then run the setup script (`homeassistant/setup/setup_myenergi.py`) to add the `myenergi` integration and apply the entity policy.
-4. Expect Zappi and Harvi entities, and points arriving in `energy_raw`.
+3. Create the Home Assistant owner account and a long-lived access token (profile page, Security tab), and put the token in `compose/.env` as the Home Assistant API token.
+4. Add the InfluxDB 2.x integration through Home Assistant's UI, using the HA-scoped token and the `energy_raw` bucket; connection settings are not configured in YAML.
+5. After Synology Drive syncs the Home Assistant YAML and package files, restart Home Assistant so the entity filter and helper sensors load:
+   `docker compose --env-file compose/.env -f compose/docker-compose.yml restart homeassistant`.
+   Only serial-free helper sensors and health probes are included in InfluxDB; existing points are not deleted.
+6. Run the setup script (`homeassistant/setup/setup_myenergi.py`) to add the `myenergi` integration and apply the entity policy.
+7. Expect Zappi and Harvi entities, and `ha_native` points arriving in `energy_raw`.
+8. Register the live normalisation task with
+   `docker compose --env-file compose/.env -f compose/docker-compose.yml exec influxdb sh /docker-entrypoint-initdb.d/setup-tasks.sh`.
+   If `normalise-live` already exists, update it in place instead of creating a duplicate:
+   `docker compose --env-file compose/.env -f compose/docker-compose.yml exec influxdb sh /docker-entrypoint-initdb.d/setup-tasks.sh update <TASK_ID>`.
 
 ## 3. Verify success criteria
 - **SC-002**: next day, the Grafana "Live & daily" dashboard shows both devices.

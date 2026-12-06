@@ -30,7 +30,7 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 
 - [X] T001 Create the folder structure from plan.md (`compose/`, `homeassistant/`, `influxdb/init/`, `influxdb/tasks/`, `grafana/provisioning/datasources/`, `grafana/provisioning/dashboards/`, `grafana/dashboards/`, `importer/src/myenergi_importer/`, `importer/tests/unit/`, `importer/tests/integration/`, `importer/tests/fixtures/`, `docs/discovery/samples/`) with a `.gitkeep` where empty
 - [X] T002 Create `compose/.env.example` listing variable names only (hub serial, API key, InfluxDB admin user/password/token names, per-consumer tokens (including the `tasks` token), Grafana admin password, Grafana viewer password, Home Assistant API token for the setup script, time zone, NAS volume root) with no values
-- [X] T003 [P] Create `homeassistant/secrets.yaml.example` listing secret names only, and verify `.gitignore` excludes `compose/.env`, `homeassistant/secrets.yaml` and raw samples folder
+- [X] T003 [P] Verify `.gitignore` excludes `compose/.env`, any legacy `homeassistant/secrets.yaml`, and the raw samples folder; keep Home Assistant integration credentials out of the repository
 - [X] T004 [P] Initialise the Python 3.12 project in `importer/pyproject.toml` with dependencies `httpx`, `influxdb-client`, `pydantic` and dev dependencies `pytest`, `respx`, `ruff`
 - [X] T005 [P] Add `.yamllint` config at the repository root and `scripts/check.sh` running `yamllint`, `ruff`, `pytest` and `docker compose config`
 
@@ -40,13 +40,13 @@ US5, US3, US6, because US3 reads the per-minute data written by the importer (US
 
 **Purpose**: Stack that every story needs. No story work before this is complete. Schema-dependent importer code is deferred to the post-discovery foundation.
 
-- [X] T006 Write `compose/docker-compose.yml` with services `influxdb`, `grafana`, `homeassistant` and an `importer` job: pinned stable image tags (choose the latest stable tag of each image at implementation time, pin it, and record the tags and the date chosen in `compose/VERSIONS.md`; the vendored `ha-myenergi` version is recorded in its own `VERSION.md`), `restart: unless-stopped`, memory limits, no `privileged`, bind mounts under the NAS volume root (research.md R5, R6), env from `compose/.env`
-- [X] T007 [P] Write `influxdb/init/setup-buckets.sh` creating buckets `energy_raw` (2 years), `energy_hourly`, `energy_daily`, `energy_monthly` (infinite) and `health` (1 year) per `contracts/influxdb-schema.md`, and per-consumer scoped tokens (Home Assistant and importer write; Grafana read; a `tasks` token for the Flux tasks, see contracts/influxdb-schema.md)
-- [X] T008 [P] Write `grafana/provisioning/datasources/influxdb.yaml` pointing at InfluxDB (Flux) using the Grafana read token from environment
+- [X] T006 Write `compose/docker-compose.yml` with services `influxdb`, `grafana`, `homeassistant` and an `importer` job: pinned stable image tags (choose the latest stable tag of each image at implementation time, pin it, and record the tags and the date chosen in `compose/VERSIONS.md`; the vendored `ha-myenergi` version is recorded in its own `VERSION.md`), host networking for runtime services, `restart: unless-stopped` for long-running services and `restart: "no"` for the one-shot importer, memory limits, no `privileged`, bind mounts under the NAS volume root (research.md R5, R6), env from `compose/.env`
+- [X] T007 [P] Write `influxdb/init/setup-buckets.sh` creating/updating buckets `energy_raw` (infinite), `energy_hourly`, `energy_daily`, `energy_monthly` (infinite) and `health` (1 year) per `contracts/influxdb-schema.md`, and per-consumer scoped tokens (Home Assistant and importer write; Grafana read; a `tasks` token for the Flux tasks, see contracts/influxdb-schema.md)
+- [X] T008 [P] Write `grafana/provisioning/datasources/influxdb.yaml` pointing at `127.0.0.1:8086` (Flux; host networking) using the Grafana read token from environment
 - [X] T009 [P] Write `grafana/provisioning/dashboards/dashboards.yaml` provider loading `grafana/dashboards/`, disable anonymous access in the Grafana service environment in `compose/docker-compose.yml`, and provision a read-only Viewer account whose password comes from `compose/.env` (FR-021)
-- [X] T010 Write `homeassistant/configuration.yaml` with the `influxdb:` block (InfluxDB 2.x, token from `!secret`, bucket `energy_raw`) and recorder defaults
+- [X] T010 Write `homeassistant/configuration.yaml` with the InfluxDB YAML options (entity filter and `override_measurement`) and recorder defaults; configure the InfluxDB 2.x connection through the Home Assistant UI config entry
 - [X] T011 [P] Write config loading in `importer/src/myenergi_importer/config.py` reading settings and secrets from environment only
-- [X] T012 Write `importer/Dockerfile` (pinned Python base tag, non-root user) and wire it into `compose/docker-compose.yml` as a one-shot/scheduled service
+- [X] T012 Write `importer/Dockerfile` (pinned Python base tag, non-root user) and wire it into `compose/docker-compose.yml` as a host-networked one-shot job with `restart: "no"`; CLI subcommands implemented by T050/T051 are invoked with `docker compose run`, manually or through an external scheduler
 - [X] T013 Verify the foundation: run `docker compose -f compose/docker-compose.yml config` and `scripts/check.sh`; fix any failure
 
 **Checkpoint**: stack definition validates; discovery (US1) can begin.
@@ -103,12 +103,12 @@ consumption, EV charging and solar production for both devices.
 - [X] T026 [US2] Vendor the pinned `ha-myenergi` release into `homeassistant/custom_components/myenergi/` and record the version and source in `homeassistant/custom_components/myenergi/VERSION.md`
 - [X] T027 [US2] Write `homeassistant/setup/setup_myenergi.py` that creates the `myenergi` config entry through Home Assistant's API (credentials from environment, never printed) and applies `homeassistant/setup/entity-policy.yaml`; write `entity-policy.yaml` listing the polling interval and the control entities to disable; the polling interval MUST be the shortest interval that discovery (`docs/discovery/findings.md`) found safe under the cloud's rate limits (FR-004), falling back to the integration's default if discovery finds no limit information (research.md R7); document usage in `docs/setup-homeassistant.md`, including the one-time bootstrap: create the Home Assistant owner account, create a long-lived access token from the profile page (Security tab), and put it in `compose/.env` as the Home Assistant API token (gitignored, T003)
 - [X] T028 [US2] Write `homeassistant/setup/verify_entity_policy.py` that reads Home Assistant's entity registry through the API and fails if any control entity listed in `homeassistant/setup/entity-policy.yaml` is enabled (FR-017)
-- [ ] T029 [P] [US2] Write `homeassistant/packages/myenergi.yaml` with helper sensors for the myenergi entities
-- [X] T030 [P] [US2] Configure the InfluxDB integration include/exclude lists in `homeassistant/configuration.yaml` so only myenergi entities are written, as measurement `ha_native` (default measurement `ha_native`; contracts/influxdb-schema.md), plus the health probe entities created by T037 and T040
-- [ ] T031 [US2] Start the stack on the NAS, after the bootstrap in `docs/setup-homeassistant.md`, run `homeassistant/setup/setup_myenergi.py`, and confirm `ha_native` points arrive in `energy_raw` (quickstart.md step 2)
-- [ ] T032 [US2] Write `influxdb/tasks/entity-map.csv` listing every myenergi entity_id with its device, `Measurement.quantity` and `Measurement.phase` (data-model.md Measurement.quantity, Measurement.phase), from the entity IDs seen in `ha_native`
-- [ ] T033 [US2] Write the Flux task `influxdb/tasks/normalise-live.flux` (runs every minute) that maps `ha_native` points through `entity-map.csv` into `myenergi_live` with `Measurement.source` = `live`, `Measurement.resolution` = `live` and field `power_w` (data-model.md Measurement.source, Measurement.resolution), a test in `influxdb/tasks/tests/normalise_live_test.flux`, and create `influxdb/init/setup-tasks.sh` registering this task
-- [ ] T034 [US2] Build the dashboard "Live & daily" in `grafana/dashboards/live-daily.json` with panels for production, grid import/export, consumption and EV power, per phase and total, units shown, local time zone
+- [X] T029 [P] [US2] Write `homeassistant/packages/myenergi.yaml` with serial-free helper sensors for site totals and per-phase myenergi measurements, deriving house consumption from import + generation - export
+- [X] T030 [P] [US2] Configure the InfluxDB integration include list in `homeassistant/configuration.yaml` to write only serial-free `sensor.myenergi_helper_*` and health-probe entities as `ha_native`; do not include raw integration entities whose IDs or values expose serial numbers
+- [ ] T031 [US2] Start the stack on the NAS, configure the InfluxDB 2.x UI entry and apply the YAML entity filter, then run `homeassistant/setup/setup_myenergi.py` and confirm `ha_native` points arrive in `energy_raw` (quickstart.md step 2)
+- [X] T032 [US2] Write `influxdb/tasks/entity-map.csv` listing only serial-free helper entity IDs from `homeassistant/packages/myenergi.yaml`, with device, `Measurement.quantity` and `Measurement.phase` (data-model.md Measurement.quantity, Measurement.phase); never store raw integration entity IDs containing serials
+- [X] T033 [US2] Write the Flux task `influxdb/tasks/normalise-live.flux` (runs every minute) that maps `ha_native` points through `entity-map.csv` into `myenergi_live` with `Measurement.source` = `live`, `Measurement.resolution` = `live` and field `power_w` (data-model.md Measurement.source, Measurement.resolution), a test in `influxdb/tasks/tests/normalise_live_test.flux`, and create `influxdb/init/setup-tasks.sh` rendering the CSV map and registering this task with the tasks token
+- [X] T034 [US2] Build the dashboard "Live & daily" in `grafana/dashboards/live-daily.json` with panels for production, grid import/export, consumption and EV power, per phase and total, units shown, local time zone
 - [ ] T035 [US2] Verify the "Live & daily" dashboard shows both devices (quickstart.md step 3, SC-002)
 
 **Checkpoint**: live data visible; collection is running (needed for US4 history of gaps).
@@ -136,7 +136,7 @@ the history shows a gap, not zero.
 - [ ] T040 [US4] Mount the NAS data volume read-only in the `homeassistant` service in `compose/docker-compose.yml`, configure `systemmonitor` for that path in `homeassistant/packages/health.yaml` (recorded as `ha_native`, added to `influxdb/tasks/probe-map.csv` with component `storage`), add a `storage` component to `influxdb/tasks/health-status.flux` (data-model.md Health Status.component) (FR-022)
 - [ ] T041 [US4] As a secondary source, detect refused-access responses in the importer client and write them to `health` in `importer/src/myenergi_importer/client.py` and `importer/src/myenergi_importer/influx.py` (cause `access`)
 - [ ] T042 [US4] Build the dashboard "Health & gaps" in `grafana/dashboards/health-gaps.json` showing current state, last reported times, a free-space panel with the 15% warning threshold (FR-022, SC-011), gap list with causes (repaired gaps shown distinctly, with their cause), and the gap rendered as gaps (not zero) in time series
-- [ ] T043 [US4] Set the Grafana time-series panels in `grafana/dashboards/live-daily.json` so missing data is shown as a gap (no null-as-zero) (FR-007)
+- [X] T043 [US4] Set the Grafana time-series panels in `grafana/dashboards/live-daily.json` so missing data is shown as a gap (no null-as-zero) (FR-007)
 - [ ] T044 [US4] Verify (first confirm with `influx task list` that the normalisation, gap-detection and health-status tasks are registered) by blocking the NAS internet access for 20 minutes: gap appears with cause `connection` and the health view flags it within 10 minutes (SC-005)
 - [ ] T045 [US4] Verify access-loss detection (SC-005): temporarily set a wrong API key for the integration, confirm the health view shows `access_problem` within 10 minutes and the gap has cause `access` (data-model.md Collection Gap.cause), then restore the key
 
@@ -153,16 +153,16 @@ does not change point counts; totals match the vendor app within 2%.
 
 ### Tests for User Story 5
 
-- [ ] T046 [P] [US5] Unit test for parsing recorded cloud day records into measurements in `importer/tests/unit/test_parse_history.py` using fixtures in `importer/tests/fixtures/`
-- [ ] T047 [P] [US5] Unit test for rate-limit handling and resumable progress in `importer/tests/unit/test_ratelimit.py` (FR-013)
+- [X] T046 [P] [US5] Unit test for parsing recorded cloud day records into measurements in `importer/tests/unit/test_parse_history.py` using fixtures in `importer/tests/fixtures/`
+- [X] T047 [P] [US5] Unit test for rate-limit handling and resumable progress in `importer/tests/unit/test_ratelimit.py` (FR-013)
 - [ ] T048 [P] [US5] Integration test for idempotent import (run twice, same point count) against a throwaway InfluxDB in `importer/tests/integration/test_idempotent.py`
 
 ### Implementation for User Story 5
 
-- [ ] T049 [US5] Implement the history parser in `importer/src/myenergi_importer/history.py` mapping cloud fields to `Measurement` (`Measurement.quantity`, `Measurement.phase`, `Measurement.source` = `cloud`) with unit conversion found in discovery, and set `Measurement.resolution` (data-model.md Measurement.resolution) for each record
-- [ ] T050 [US5] Implement the backfill command in `importer/src/myenergi_importer/backfill.py` iterating days from the earliest available date, respecting the rate limit, resumable, writing a `backfill_run` record (data-model.md Backfill Run.kind, Backfill Run.outcome, Backfill Run.range_start, Backfill Run.range_end, Backfill Run.points_written and Backfill Run.earliest_available)
-- [ ] T051 [US5] Implement the daily repair command in `importer/src/myenergi_importer/repair.py` re-reading the last 7 days (configurable) and filling gaps, setting matching `Collection Gap.state` to `repaired` (data-model.md Collection Gap.state) only if cloud minute data exists for the entire gap period, and schedule it in `compose/docker-compose.yml`
-- [ ] T052 [US5] Test outage repair (SC-010): stop the collector for about 2 hours, run the repair command, and verify the gap is marked `repaired` (data-model.md Collection Gap.state) and the per-minute data for the period is complete; record the result in `docs/validation-results.md`; the full one-day case is confirmed in final validation
+- [X] T049 [US5] Implement the history parser in `importer/src/myenergi_importer/history.py` mapping cloud fields to `Measurement` (`Measurement.quantity`, `Measurement.phase`, `Measurement.source` = `cloud`) with unit conversion found in discovery, and set `Measurement.resolution` (data-model.md Measurement.resolution) for each record
+- [X] T050 [US5] Implement the `backfill` CLI subcommand, exposed through `python -m myenergi_importer`, in `importer/src/myenergi_importer/backfill.py`; iterate days from the earliest available date, respect rate limits, resume progress, and write a `backfill_run` record (data-model.md Backfill Run.kind, Backfill Run.outcome, Backfill Run.range_start, Backfill Run.range_end, Backfill Run.points_written and Backfill Run.earliest_available); support manual invocation as `docker compose run --rm importer backfill`
+- [ ] T051 [US5] Implement the `repair` CLI subcommand, exposed through `python -m myenergi_importer`, in `importer/src/myenergi_importer/repair.py`; re-read the last 7 days (configurable) and fill gaps, setting matching `Collection Gap.state` to `repaired` (data-model.md Collection Gap.state) only if cloud minute data exists for the entire gap period; support manual invocation and daily scheduling through Synology Task Scheduler using `docker compose run --rm importer repair`, and document both in `docs/nas-prerequisites.md`
+- [ ] T052 [US5] Test outage repair (SC-010): stop the collector for about 2 hours, run `docker compose run --rm importer repair`, and verify the gap is marked `repaired` (data-model.md Collection Gap.state) and the per-minute data for the period is complete; record the result in `docs/validation-results.md`; the full one-day case is confirmed in final validation
 - [ ] T053 [US5] Run the initial backfill, compare monthly totals with the myenergi app (within 2%, SC-007) and rerun to confirm no duplicates
 
 **Checkpoint**: full history available; outages repairable (SC-010).
@@ -180,14 +180,15 @@ of EV charging and the self-consumption rate without manual calculation.
 
 - [ ] T054 [P] [US3] Flux test for the solar-share rule (`ev_grid = min(ev, import)` per minute; no grid import is 100% solar) in `influxdb/tasks/tests/solar_share_test.flux`
 - [ ] T055 [P] [US3] Flux test for daylight-saving days (spring and autumn transitions keep correct daily totals) in `influxdb/tasks/tests/dst_test.flux` (FR-020)
+- [ ] T072 [US3] Add a Flux test in `influxdb/tasks/tests/yearly_summary_test.flux` using a complete local calendar year (including a leap-year case) to verify energy totals equal the sums of its `energy_monthly` records, ratios are recomputed from annual totals rather than averaged from monthly ratios, and yearly coverage is weighted by each month's actual duration
 
 ### Implementation for User Story 3
 
 - [ ] T056 [US3] Write the Flux task `influxdb/tasks/downsample-hourly.flux` computing hourly summaries into `energy_hourly` with every field of data-model.md Energy Flow Summary (Energy Flow Summary.production_wh, Energy Flow Summary.consumption_wh, Energy Flow Summary.import_wh, Energy Flow Summary.export_wh, Energy Flow Summary.ev_wh, Energy Flow Summary.ev_solar_wh, Energy Flow Summary.ev_grid_wh, Energy Flow Summary.self_consumption_ratio, Energy Flow Summary.ev_solar_ratio and Energy Flow Summary.coverage), computed from the per-minute records
 - [ ] T057 [US3] Write the Flux task `influxdb/tasks/downsample-daily.flux` for local-time days into `energy_daily` per data-model.md Energy Flow Summary.self_consumption_ratio, Energy Flow Summary.ev_solar_wh, Energy Flow Summary.ev_grid_wh and Energy Flow Summary.ev_solar_ratio
 - [ ] T058 [P] [US3] Write the Flux task `influxdb/tasks/downsample-monthly.flux` for local-time months into `energy_monthly`, computing the ratios from the summed energies of the month (production, export, EV energy and EV solar energy), never by averaging daily ratios (data-model.md Energy Flow Summary.self_consumption_ratio, Energy Flow Summary.ev_solar_ratio)
-- [ ] T059 [US3] Build the dashboard "Monthly & yearly" in `grafana/dashboards/monthly-yearly.json` with production, consumption, import, export, self-consumption rate, EV energy and solar-powered EV share (amount and percentage), stating the calculation basis (FR-010)
-- [ ] T060 [US3] Append the summary tasks to `influxdb/init/setup-tasks.sh` (created by the normalisation task), register them in InfluxDB and run them against existing data
+- [ ] T059 [US3] Build the dashboard "Monthly & yearly" in `grafana/dashboards/monthly-yearly.json` with production, consumption, import, export, self-consumption rate, EV energy and solar-powered EV share (amount and percentage); derive yearly views from `energy_monthly`, summing additive fields and recomputing ratios from annual totals, and state the calculation basis (FR-009, FR-010, SC-006)
+- [ ] T060 [US3] Append the hourly, daily and monthly summary tasks to `influxdb/init/setup-tasks.sh` (created by the normalisation task), register them in InfluxDB and run them against existing data; yearly views are query-time aggregations and do not require a registered task
 - [ ] T061 [US3] Mark imported coarser history distinguishably through `Measurement.resolution` (data-model.md Measurement.resolution) and show the earliest available date (data-model.md Backfill Run.earliest_available) on the "Monthly & yearly" dashboard in `grafana/dashboards/monthly-yearly.json`
 - [ ] T062 [US3] Verify: read the solar-powered share for the last full month in under one minute (SC-004)
 
@@ -210,10 +211,10 @@ of EV charging and the self-consumption rate without manual calculation.
 
 ## Phase 10: Polish & Cross-Cutting Concerns
 
-- [ ] T067 [P] Add a Flux/compose-level check that retention matches the plan (2 years raw) in `scripts/check.sh` (FR-006)
+- [ ] T067 [P] Add a Flux/compose-level check in `scripts/check.sh` that retention matches the plan (infinite raw and monthly summaries), and that no `energy_yearly` bucket is configured (FR-006)
 - [ ] T068 [P] Document the backup in `docs/backup.md` (Synology backup task covering the volume root, plus a scheduled InfluxDB backup command), then test restore: restore an InfluxDB backup into a throwaway container, compare point counts for `energy_raw` with the source, confirm the Synology backup task lists the volume root, and record the result in `docs/backup.md` (FR-019, research.md R6)
 - [ ] T069 [P] Document the device inventory and automation intent (constitution Development Workflow) in `docs/inventory.md`, including a quarterly review of the vendored `ha-myenergi` release, the pinned image tags and device firmware (constitution Security; research.md R2)
-- [ ] T070 Run the full quickstart validation (`specs/001-home-energy-data-platform/quickstart.md`) and record the results of SC-001 to SC-011 in `docs/validation-results.md`
+- [ ] T070 Run the full quickstart validation (`specs/001-home-energy-data-platform/quickstart.md`), including checking yearly totals and ratios against the contributing monthly summaries, and record the results of SC-001 to SC-011 in `docs/validation-results.md`
 - [ ] T071 Review the plan's Complexity Tracking items (setup script for the integration, custom importer) and record the household's acceptance in `docs/decisions.md`
 
 ---
@@ -224,6 +225,7 @@ of EV charging and the self-consumption rate without manual calculation.
 - **US1 (discovery)** runs right after the foundation: its findings may change tasks in the post-discovery foundation and US2 to US6 (the task that updates the design documents records this). Re-check this file after it.
 - The **post-discovery foundation** (models, device registry, writer) must finish before US2, US4, US5 and US3.
 - **US2** needs the foundation; **US4** needs US2 data; **US5** needs US1's client and the foundation; **US3 requires US5** (summaries and the solar share read the per-minute cloud data, which only the importer writes); **US6** needs data from US2 or US5.
+- Within US3, T072 validates yearly aggregation from the monthly summaries and must be completed before implementing the yearly dashboard in T059.
 - Execution order: Setup → Foundational → US1 → Post-discovery foundation → US2 → US4 → US5 → US3 → US6.
 - Within a story: tests → implementation → verification.
 
@@ -231,7 +233,7 @@ of EV charging and the self-consumption rate without manual calculation.
 
 - Setup: T003, T004, T005 together.
 - Foundational: T007, T008, T009 and T011 together. Post-discovery foundation: the writer (T025) can start once the models (T023) exist.
-- US1: T014 and T015 together. US3: T054, T055, T058. US5: T046, T047, T048. US6: T063, T064.
+- US1: T014 and T015 together. US3: T054, T055, T058, T072. US5: T046, T047, T048. US6: T063, T064.
 - After the post-discovery foundation (T025), US2 (T026 to T035) and US5 code (T046 to T051) can proceed in parallel by different people or sessions.
 
 ## Implementation Strategy
