@@ -68,3 +68,35 @@ def test_reject_unavailable_and_invalid_history_responses():
         parse_history([{"yr": 2026, "mon": 1, "dom": 1, "imp": "unknown"}])
     with pytest.raises(HistoryError, match="valid range"):
         parse_history([{"yr": 2026, "mon": 1, "dom": 1, "imp": 10**1000}])
+
+
+def _day(n, **fields):
+    return [
+        {"yr": 2021, "mon": 2, "dom": 13, "hr": i // 60, "min": i % 60, **fields} for i in range(n)
+    ]
+
+
+def test_implausible_generation_day_skips_generation_and_consumption():
+    parsed = parse_history(_day(100, imp=1000, exp=20000))  # export with no generation
+    quantities = {m.quantity for m in parsed.measurements}
+    assert parsed.generation_unreliable
+    assert parsed.suppressed_rows == 100
+    assert "generation" not in quantities
+    assert "house_consumption" not in quantities
+    assert {"grid_import", "grid_export"} <= quantities
+
+
+def test_plausible_day_keeps_generation_and_consumption():
+    parsed = parse_history(_day(100, imp=1000, gep=3000, exp=2000))
+    assert not parsed.generation_unreliable
+    assert {"generation", "house_consumption"} <= {m.quantity for m in parsed.measurements}
+
+
+def test_small_negative_row_is_clamped_to_zero():
+    parsed = parse_history(
+        [{"yr": 2021, "mon": 2, "dom": 13, "hr": 9, "min": 12, "imp": 15420, "exp": 15660}]
+    )
+    consumption = [m for m in parsed.measurements if m.quantity == "house_consumption"]
+    assert [m.energy_wh for m in consumption] == [0.0]
+    assert parsed.clamped_house_consumption_rows == 1
+    assert parsed.dropped_house_consumption_times == ()

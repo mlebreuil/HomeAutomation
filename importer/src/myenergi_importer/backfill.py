@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import httpx
 
-from .client import MyenergiClient, MyenergiError, RateLimitError
+from .client import MyenergiClient, MyenergiError, RateLimitError, TransientError
 from .history import HistoryError, HistoryUnavailable, parse_history
 from .influx import Writer
 
@@ -22,6 +22,7 @@ class BackfillResult:
     next_date: date
     retry_after: int | None = None
     dropped_house_consumption: int = 0
+    suppressed_generation_days: int = 0
 
 
 def run_backfill(
@@ -42,6 +43,7 @@ def run_backfill(
     run_id = str(uuid4())
     points_written = 0
     dropped_house_consumption = 0
+    suppressed_generation_days = 0
     day = next_date
 
     try:
@@ -56,6 +58,16 @@ def run_backfill(
             exc.retry_after,
             dropped_house_consumption=dropped_house_consumption,
         )
+    except TransientError:
+            _save_progress(progress_file, start_date, day)
+            _record_run(writer, run_id, "partial", start_date, end_date, points_written)
+            return BackfillResult(
+                "partial",
+                points_written,
+                day,
+                dropped_house_consumption=dropped_house_consumption,
+                suppressed_generation_days=suppressed_generation_days,
+            )
     except (MyenergiError, httpx.HTTPError, HistoryError):
         _record_run(writer, run_id, "failed", start_date, end_date, points_written)
         raise
@@ -67,34 +79,53 @@ def run_backfill(
             _save_progress(progress_file, start_date, day)
             _record_run(writer, run_id, "partial", start_date, end_date, points_written)
             return BackfillResult("partial", points_written, day, exc.retry_after)
+        except TransientError:
+            _save_progress(progress_file, start_date, day)
+            _record_run(writer, run_id, "partial", start_date, end_date, points_written)
+            return BackfillResult(
+                "partial",
+                points_written,
+                day,
+                dropped_house_consumption=dropped_house_consumption,
+                suppressed_generation_days=suppressed_generation_days,
+            )
         except (MyenergiError, httpx.HTTPError):
             _record_run(writer, run_id, "failed", start_date, end_date, points_written)
             raise
 
         dropped_times: tuple[datetime, ...] = ()
+        suppressed_rows = 0
         try:
             parsed = parse_history(payload, resolution="minute")
             measurements = parsed.measurements
             dropped_times = parsed.dropped_house_consumption_times
+            suppressed_rows = parsed.suppressed_rows
+            if parsed.generation_unreliable:
+                suppressed_generation_days += 1
         except HistoryUnavailable:
             measurements = []
         except HistoryError:
             _record_run(writer, run_id, "failed", start_date, end_date, points_written)
             raise
 
-        measurements = [
-            measurement for measurement in measurements if measurement.time.date() <= end_date
-        ]
+        # The response carries the next day's first minute; that day writes it itself, with
+        # its own plausibility decision.
+        measurements = [m for m in measurements if m.time.date() == day]
         points_written += writer.write_measurements(measurements)
         day_dropped = sum(timestamp.date() == day for timestamp in dropped_times)
         writer.record_dropped(day_dropped, "history")
+        writer.record_dropped(suppressed_rows, "history_generation")
         dropped_house_consumption += day_dropped
         day += timedelta(days=1)
         _save_progress(progress_file, start_date, day)
 
     _record_run(writer, run_id, "complete", start_date, end_date, points_written)
     return BackfillResult(
-        "complete", points_written, day, dropped_house_consumption=dropped_house_consumption
+        "complete",
+        points_written,
+        day,
+        dropped_house_consumption=dropped_house_consumption,
+        suppressed_generation_days=suppressed_generation_days,
     )
 
 

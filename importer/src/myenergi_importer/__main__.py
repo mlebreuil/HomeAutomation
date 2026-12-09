@@ -106,6 +106,11 @@ def main(argv: list[str] | None = None) -> int:
                 "; omitted house consumption for "
                 f"{result.dropped_house_consumption} invalid history rows"
             )
+        if result.suppressed_generation_days:
+            summary += (
+                "; generation and consumption skipped for "
+                f"{result.suppressed_generation_days} days with implausible generation"
+            )
         print(summary)
         return 0 if result.outcome == "complete" else 3
 

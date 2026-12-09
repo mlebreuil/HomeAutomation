@@ -169,6 +169,7 @@ per-phase fields, voltage or frequency.
   a total.
 - Spec's "day" for the cloud history is a UTC day; local-time days are built by the Flux tasks
   (R10), which already store UTC.
+- Early cloud history (observed 2021-02-13) has gep missing or far below the exports, so generation and derived consumption are not valid for these days. The importer skips both for any day where sum(exp) > 1.02 × (sum(imp) + sum(gep)). The count of skipped days is reported by backfill, and ingest_dropped records the skipped rows under history_generation.
 
 ## 9. Sample excerpts
 

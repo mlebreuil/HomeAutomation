@@ -4,7 +4,7 @@ import httpx
 import pytest
 import respx
 
-from myenergi_importer.client import AuthError, MyenergiClient, RateLimitError
+from myenergi_importer.client import AuthError, MyenergiClient, RateLimitError, TransientError
 
 DIRECTOR = "https://director.myenergi.net"
 ASN = "https://s18.myenergi.net"
@@ -52,3 +52,24 @@ def test_rate_limit_raises_with_retry_after(client):
     with pytest.raises(RateLimitError) as exc:
         client.get_json("/cgi-jstatus-*")
     assert exc.value.retry_after == 30
+
+
+@respx.mock
+def test_transient_timeout_is_retried_with_get_only():
+    route = respx.get(url__regex=r"https://.*myenergi\.net/.*").mock(
+        side_effect=[httpx.ReadTimeout("slow"), httpx.Response(200, json=[])]
+    )
+    with MyenergiClient("12345678", "not-a-real-key", retry_delays=(0, 0)) as c:
+        assert c.get_json("/cgi-jstatus-*") == []
+    assert route.call_count == 2
+    assert {call.request.method for call in respx.calls} == {"GET"}
+
+
+@respx.mock
+def test_persistent_timeout_raises_transient_error():
+    respx.get(url__regex=r"https://.*myenergi\.net/.*").mock(
+        side_effect=httpx.ReadTimeout("slow")
+    )
+    with MyenergiClient("12345678", "not-a-real-key", retry_delays=(0, 0)) as c:
+        with pytest.raises(TransientError):
+            c.get_json("/cgi-jstatus-*")

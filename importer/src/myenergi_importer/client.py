@@ -12,6 +12,7 @@ from typing import Any, Self
 import httpx
 
 DIRECTOR_HOST = "director.myenergi.net"
+RETRY_DELAYS = (5.0, 15.0, 45.0, 120.0)
 
 
 class MyenergiError(RuntimeError):
@@ -29,6 +30,8 @@ class RateLimitError(MyenergiError):
         super().__init__(message)
         self.retry_after = retry_after
 
+class TransientError(MyenergiError):
+    """Network trouble or a 5xx answer that persisted through all retries."""
 
 class MyenergiClient:
     def __init__(
@@ -38,6 +41,7 @@ class MyenergiClient:
         *,
         timeout: float = 20.0,
         min_interval: float = 0.0,
+        retry_delays: tuple[float, ...] = RETRY_DELAYS,
     ) -> None:
         self._http = httpx.Client(
             auth=httpx.DigestAuth(hub_serial, api_key),
@@ -47,12 +51,31 @@ class MyenergiClient:
         self._host = DIRECTOR_HOST
         self._min_interval = min_interval
         self._last_request = 0.0
+        self._retry_delays = retry_delays
 
     def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc: object) -> None:
         self._http.close()
+
+    def _fetch(self, url: str) -> httpx.Response:
+        """One GET with retries on network errors and 5xx answers (read-only)."""
+        attempts = len(self._retry_delays) + 1
+        for attempt in range(attempts):
+            last = attempt == attempts - 1
+            try:
+                response = self._http.get(url)
+            except httpx.TransportError as exc:
+                if last:
+                    raise TransientError(
+                        f"network error after {attempts} attempts: {type(exc).__name__}"
+                    ) from exc
+            else:
+                if response.status_code < 500 or last:
+                    return response
+            time.sleep(self._retry_delays[attempt])
+        raise AssertionError("unreachable")
 
     @property
     def host(self) -> str:
@@ -63,12 +86,12 @@ class MyenergiClient:
         wait = self._min_interval - (time.monotonic() - self._last_request)
         if wait > 0:
             time.sleep(wait)
-        response = self._http.get(f"https://{self._host}{path}")
+        response = self._fetch(f"https://{self._host}{path}")
         self._last_request = time.monotonic()
         assigned = response.headers.get("x_myenergi-asn")
         if assigned and assigned != self._host:
             self._host = assigned
-            response = self._http.get(f"https://{self._host}{path}")
+            response = self._fetch(f"https://{self._host}{path}")
             self._last_request = time.monotonic()
         return response
 
@@ -81,6 +104,8 @@ class MyenergiClient:
             raise RateLimitError(
                 f"rate limited for {path}", int(retry) if retry.isdigit() else None
             )
+        if response.status_code >= 500:
+            raise TransientError(f"server error {response.status_code} for {path}")
         if response.status_code != 200:
             raise MyenergiError(f"unexpected status {response.status_code} for {path}")
         return response.json()
