@@ -30,8 +30,10 @@ class RateLimitError(MyenergiError):
         super().__init__(message)
         self.retry_after = retry_after
 
+
 class TransientError(MyenergiError):
     """Network trouble or a 5xx answer that persisted through all retries."""
+
 
 class MyenergiClient:
     def __init__(

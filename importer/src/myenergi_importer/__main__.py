@@ -8,10 +8,11 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from .backfill import run_backfill
-from .client import MyenergiClient
+from .client import AuthError, MyenergiClient
 from .config import ConfigError, load_myenergi, load_settings
 from .discovery import run_discovery
 from .influx import Writer
+from .repair import run_repair
 
 
 def _date_argument(value: str) -> date:
@@ -46,6 +47,11 @@ def main(argv: list[str] | None = None) -> int:
     backfill.add_argument(
         "--progress-file", type=Path, default=Path("/data/backfill-progress.json")
     )
+
+    repair = sub.add_parser(
+        "repair", help="re-read recent history, fill gaps and mark them repaired"
+    )
+    repair.add_argument("--days", type=int, default=None, help="days to re-read (REPAIR_DAYS, 7)")
 
     args = parser.parse_args(argv)
     if args.command == "discovery":
@@ -90,6 +96,10 @@ def main(argv: list[str] | None = None) -> int:
                     end_date=args.end_date,
                     progress_file=args.progress_file,
                 )
+        except AuthError:
+            writer.record_access_refused()
+            print("error: the cloud refused the API key (cause: access)", file=sys.stderr)
+            return 4
         finally:
             writer.close()
 
@@ -113,6 +123,28 @@ def main(argv: list[str] | None = None) -> int:
             )
         print(summary)
         return 0 if result.outcome == "complete" else 3
+
+    if args.command == "repair":
+        try:
+            settings = load_settings()
+        except ConfigError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        writer = Writer(settings)
+        try:
+            with MyenergiClient(settings.hub_serial, settings.api_key, min_interval=1.0) as client:
+                outcome = run_repair(client, writer, days=args.days or settings.repair_days)
+        except AuthError:
+            writer.record_access_refused()
+            print("error: the cloud refused the API key (cause: access)", file=sys.stderr)
+            return 4
+        finally:
+            writer.close()
+        print(
+            f"repair {outcome.outcome}: {outcome.points_written} points; "
+            f"{outcome.gaps_repaired} gaps repaired, {outcome.gaps_left} left"
+        )
+        return 0 if outcome.outcome == "complete" else 3
 
     return 1
 

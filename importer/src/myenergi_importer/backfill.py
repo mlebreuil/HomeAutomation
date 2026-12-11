@@ -59,15 +59,15 @@ def run_backfill(
             dropped_house_consumption=dropped_house_consumption,
         )
     except TransientError:
-            _save_progress(progress_file, start_date, day)
-            _record_run(writer, run_id, "partial", start_date, end_date, points_written)
-            return BackfillResult(
-                "partial",
-                points_written,
-                day,
-                dropped_house_consumption=dropped_house_consumption,
-                suppressed_generation_days=suppressed_generation_days,
-            )
+        _save_progress(progress_file, start_date, day)
+        _record_run(writer, run_id, "partial", start_date, end_date, points_written)
+        return BackfillResult(
+            "partial",
+            points_written,
+            day,
+            dropped_house_consumption=dropped_house_consumption,
+            suppressed_generation_days=suppressed_generation_days,
+        )
     except (MyenergiError, httpx.HTTPError, HistoryError):
         _record_run(writer, run_id, "failed", start_date, end_date, points_written)
         raise

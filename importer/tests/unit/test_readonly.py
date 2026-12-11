@@ -67,9 +67,9 @@ def test_transient_timeout_is_retried_with_get_only():
 
 @respx.mock
 def test_persistent_timeout_raises_transient_error():
-    respx.get(url__regex=r"https://.*myenergi\.net/.*").mock(
-        side_effect=httpx.ReadTimeout("slow")
-    )
-    with MyenergiClient("12345678", "not-a-real-key", retry_delays=(0, 0)) as c:
-        with pytest.raises(TransientError):
-            c.get_json("/cgi-jstatus-*")
+    respx.get(url__regex=r"https://.*myenergi\.net/.*").mock(side_effect=httpx.ReadTimeout("slow"))
+    with (
+        MyenergiClient("12345678", "not-a-real-key", retry_delays=(0, 0)) as c,
+        pytest.raises(TransientError),
+    ):
+        c.get_json("/cgi-jstatus-*")

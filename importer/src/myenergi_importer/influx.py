@@ -8,6 +8,7 @@ repeated backfill never creates duplicates (FR-013).
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
 from influxdb_client import InfluxDBClient, Point, WritePrecision
@@ -52,16 +53,29 @@ def device_point(device: Device) -> Point:
     return point
 
 
+@dataclass(frozen=True)
+class Gap:
+    """A closed collection gap (data-model.md Collection Gap); `end` is exclusive."""
+
+    device: str
+    cause: str
+    start: datetime
+    end: datetime
+
+
 class Writer:
-    def __init__(self, settings: Settings, *, write_api=None, client=None) -> None:
+    def __init__(self, settings: Settings, *, write_api=None, client=None, query_api=None) -> None:
         self._org = settings.influxdb_org
         self._client = client
+        self._query = query_api
         if write_api is None:
             self._client = InfluxDBClient(
                 url=settings.influxdb_url, token=settings.influxdb_token, org=settings.influxdb_org
             )
             write_api = self._client.write_api(write_options=SYNCHRONOUS)
         self._write = write_api
+        if self._query is None and self._client is not None:
+            self._query = self._client.query_api()
 
     def close(self) -> None:
         if self._client is not None:
@@ -112,5 +126,51 @@ class Writer:
             .tag("source", source)
             .field("count", int(count))
             .time(datetime.now(UTC), WritePrecision.S)
+        )
+        self._write.write(bucket=HEALTH_BUCKET, org=self._org, record=point)
+
+    def record_access_refused(self) -> None:
+        """The cloud refused the API key (secondary source for cause `access`, FR-011)."""
+        point = (
+            Point("importer_access")
+            .tag("cause", "access")
+            .field("refused", 1)
+            .time(datetime.now(UTC), WritePrecision.S)
+        )
+        self._write.write(bucket=HEALTH_BUCKET, org=self._org, record=point)
+
+    def closed_gaps(self, since: datetime) -> list[Gap]:
+        """Gaps written by the gap-detection task that closed and are not yet repaired."""
+        flux = f"""
+from(bucket: "{HEALTH_BUCKET}")
+  |> range(start: {since.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")})
+  |> filter(fn: (r) => r._measurement == "collection_gap" and (r._field == "state" or r._field == "end_ms"))
+  |> pivot(rowKey: ["_time", "device", "cause"], columnKey: ["_field"], valueColumn: "_value")
+  |> filter(fn: (r) => r.state == "closed")
+"""
+        gaps = []
+        for table in self._query.query(flux, org=self._org):
+            for record in table.records:
+                end_ms = record.values.get("end_ms")
+                if end_ms is None:
+                    continue
+                gaps.append(
+                    Gap(
+                        device=record.values["device"],
+                        cause=record.values["cause"],
+                        start=record.get_time(),
+                        end=datetime.fromtimestamp(int(end_ms) / 1000, UTC),
+                    )
+                )
+        return gaps
+
+    def mark_repaired(self, gap: Gap) -> None:
+        """Set Collection Gap.state to `repaired`; the gap task leaves repaired gaps alone."""
+        point = (
+            Point("collection_gap")
+            .tag("device", gap.device)
+            .tag("cause", gap.cause)
+            .field("state", "repaired")
+            .time(gap.start, WritePrecision.S)
         )
         self._write.write(bucket=HEALTH_BUCKET, org=self._org, record=point)
