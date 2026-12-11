@@ -9,11 +9,11 @@ NAS and keeps several versions of it.
 
 | Data | Backed up? | If lost |
 |---|---|---|
-| InfluxDB: live power values (including the Harvi's per-phase data), the `health` bucket with the gap records, the summaries, the history, plus users, tokens and tasks | **yes** (the snapshot) | restore the snapshot (section 3) |
+| InfluxDB: live power values (including the Harvi's per-phase data), the `health` bucket with the gap records, the summaries, the history, plus users, tokens and tasks | **yes** (the snapshot) | restore the snapshot (section 4) |
 | `repo/` (project files) | no | in Git and on the workstation |
 | `compose/.env` | no | the workstation copy is the source of truth; keep a second copy in the household's password manager (hub serial, myenergi API key, InfluxDB and Grafana credentials are not recoverable from the snapshot) |
 | Grafana (`grafana/data`) | no | dashboards are provisioned from the repo; recreate the household's viewer account and the admin password |
-| Home Assistant (`homeassistant/`) | no | owner account, the InfluxDB and myenergi integrations and the entity policy are set up again (section 4, step 5) |
+| Home Assistant (`homeassistant/`) | no | owner account, the InfluxDB and myenergi integrations and the entity policy are set up again (section 5, step 5) |
 | Importer data (`importer/`) | no | only progress files; `backfill` re-reads the cloud history |
 
 The cloud history (2021-02 onwards) can be re-imported with `backfill`, but the live series and the
@@ -30,7 +30,36 @@ mkdir -p /volume1/backups/influxdb
 
 Adjust `/volume1` if the shared folder is on another volume.
 
-## 2. Daily snapshot and Hyper Backup
+## 2. The backup token must be an operator token
+
+`influx backup` also downloads InfluxDB's users, tokens and tasks, which InfluxDB only allows for an
+**operator token**. The token created at the first start (`INFLUXDB_ADMIN_TOKEN`) is one. An
+all-access token (for example one created later in the UI) is not, and the backup then fails with
+`failed to backup metadata: ... 401 unauthorized: read:authorizations is unauthorized`. The snapshot
+command of section 3 is the quickest check of which kind you have.
+
+If `INFLUXDB_ADMIN_TOKEN` in `compose/.env` is not an operator token, create one with InfluxDB's
+recovery command. It works on the database file, so **InfluxDB must be stopped** (a few minutes of
+live data are then missing; choose a quiet time, the `repair` job fills the history afterwards):
+
+```sh
+cd /volume1/docker/homeautomation/repo
+sudo docker compose --env-file compose/.env -f compose/docker-compose.yml stop influxdb
+sudo docker run --rm -v /volume1/docker/homeautomation/influxdb/data:/var/lib/influxdb2 influxdb:2.7.12 \
+  influxd recovery auth create-operator --bolt-path /var/lib/influxdb2/influxd.bolt \
+  --org <INFLUXDB_ORG> --username <INFLUXDB_ADMIN_USER> 2>&1 \
+  | grep "Recovery Token" | sed 's/\[.*//' | grep -o '[A-Za-z0-9_=-]\{40,\}' | head -1
+```
+
+Use the values of `INFLUXDB_ORG` and `INFLUXDB_ADMIN_USER` from `compose/.env`, and the same image tag as
+`compose/docker-compose.yml`. The command prints one line, the new token. Do not run it without the
+`grep` filter: the raw output lists **every** token of the database. Put the printed value into the
+workstation `compose/.env` as `INFLUXDB_ADMIN_TOKEN`, wait for the sync, and start InfluxDB again
+(`... up -d influxdb`, which recreates it with the new value; the existing tokens keep working). Check
+that `ls -l influxdb/data/influxd.bolt` still shows the same owner as before (do not run the container
+as root).
+
+## 3. Daily snapshot and Hyper Backup
 
 Create a DSM **Task Scheduler → Create → Scheduled Task → User-defined script** task (user `root`,
 daily, for example 03:30 after the importer `repair` job):
@@ -62,7 +91,7 @@ example 04:00), with these settings:
   does not date them;
 - a destination that is not the same NAS volume (a USB drive, another NAS or a cloud target).
 
-## 3. Restore the InfluxDB data
+## 4. Restore the InfluxDB data
 
 1. If the stack runs, stop it: `docker compose ... down`. Empty `influxdb/data` and `influxdb/config`
    under the volume root (the old database is replaced).
@@ -83,12 +112,12 @@ example 04:00), with these settings:
    /docker-entrypoint-initdb.d/setup-tasks.sh list` shows the six tasks (register them with
    `setup-tasks.sh` if it is empty), and start the other services.
 
-## 4. Rebuild from scratch (new or empty NAS)
+## 5. Rebuild from scratch (new or empty NAS)
 
 1. Install Container Manager and recreate the shared folders (`docker`, `backups`); follow
    `docs/nas-setup.md` sections 1 to 4: sync the project, put `compose/.env` back (from the
    workstation or the password manager), create the data folders, start the stack.
-2. Restore the InfluxDB snapshot (section 3).
+2. Restore the InfluxDB snapshot (section 4).
 3. Run `backfill` for the history that is newer than the snapshot, or the `repair` command if the
    gap is under 7 days (`docs/nas-setup.md` sections 7 and 8).
 4. Create the Grafana viewer account and set the admin password.
@@ -98,11 +127,12 @@ example 04:00), with these settings:
 6. Schedule the `repair` job and the snapshot job again in Task Scheduler, and Hyper Backup for
    `backups`.
 
-## 5. Restore test
+## 6. Restore test
 
 | Part | Result |
 |---|---|
 | Backup of a throwaway InfluxDB 2.7.12 holding 5,000 `myenergi_minute` points, restored with `influx restore --full` into a second throwaway container | **Done 2026-12-09**: `energy_raw` count 5000 in the source and 5000 after the restore |
-| The snapshot sequence of section 2 (`backup` to a temporary folder, `docker cp`, swap) and the restore of section 3 (`docker cp`, `restore --full`) on throwaway containers | **Done 2026-12-11**: the points written were the points counted after the restore |
+| The snapshot sequence of section 3 (`backup` to a temporary folder, `docker cp`, swap) and the restore of section 4 (`docker cp`, `restore --full`) on throwaway containers | **Done 2026-12-11**: the points written were the points counted after the restore |
+| `influx backup` with an all-access token fails with `read:authorizations is unauthorized`; after `influxd recovery auth create-operator` (InfluxDB stopped) the backup works and the other tokens still work | **Done 2026-12-11** on a throwaway instance; the same error was seen on the NAS |
 | The Hyper Backup task lists only the `backups` shared folder, with encryption and rotation | **Open: to be confirmed by the household on the NAS** (Hyper Backup → task → *Backup source*) |
 | Restore on the NAS from the real snapshot into a throwaway container | **Open**: after the first scheduled snapshot, restore it into a second container and compare the `energy_raw` count (query in `docs/validation-results.md`) |
