@@ -3,7 +3,7 @@
 Prerequisites: Synology DS725+ with Container Manager, the myenergi hub serial and API key,
 a shared folder for volumes included in the Synology backup. For deployment and testing over SSH
 (using Synology Drive to sync project files to the NAS), see
-[docs/nas-prerequisites.md](../../docs/nas-prerequisites.md).
+[docs/nas-setup.md](../../docs/nas-setup.md).
 
 ## 1. Discovery (story 1)
 1. Copy `compose/.env.example` to `compose/.env` and fill in the hub serial and API key.

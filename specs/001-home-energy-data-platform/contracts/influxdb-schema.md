@@ -22,7 +22,10 @@
   `energy_wh`, `resolution`.
 - `myenergi_live` (source = live): tags `device`, `quantity`, `phase`, `source`; fields `power_w`, `resolution` (= `live`).
 - `energy_summary`: fields listed in data-model.md; tag `period` (`hour`, `day`, `month`).
-- `collection_gap`, `health_status`, `backfill_run`: see data-model.md.
+- `collection_gap` (tags `device`, `cause`; fields `end_ms`, `minutes`, `state`), `health_status`
+  (tag `component`; fields `state`, `last_seen`, `free_percent`, `warning`), `backfill_run`: see
+  data-model.md. `importer_access` (tag `cause` = `access`, field `refused`) records a key refused
+  to the importer.
 
 ## Rules
 

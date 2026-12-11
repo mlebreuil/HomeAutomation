@@ -46,8 +46,9 @@ Storage is time-series (InfluxDB). Names below are the contract; see
   in the configured time zone.
 
 ### Collection Gap (points in `health`)
-- **Fields**: `start`, `end`, `cause` (`collector`, `connection`, `cloud`, `access`, `device`),
-  `device`, `state` (`open`, `closed`, `repaired`).
+- **Fields**: `start` (the point's time), `end` (stored as `end_ms`), `minutes`, `cause` (`collector`,
+  `connection`, `cloud`, `access`, `device`), `device` (`zappi` or `harvi` for cause `device`; `all`
+  for the causes that affect every device), `state` (`open`, `closed`, `repaired`).
 - **State transitions**: `open` (silence exceeds threshold) → `closed` (data resumes) →
   optionally `repaired` (importer filled the period from cloud history).
 - **Derivation**: gaps are opened from the live series and the health signals (collector
@@ -57,7 +58,8 @@ Storage is time-series (InfluxDB). Names below are the contract; see
   unrepaired if the cloud no longer holds the data (an explained gap, SC-003).
 
 ### Health Status (current values in `health`)
-- **Fields**: `component` (`collector`, `cloud`, `zappi`, `harvi`, `storage`), `state`, `last_seen`.
+- **Fields**: `component` (`collector`, `cloud`, `zappi`, `harvi`, `storage`), `state`, `last_seen`
+  (Unix seconds); for `storage` also `free_percent` and `warning` (true below 15% free).
 - **State values**: `reporting` (data arrived within the silence threshold), `silent` (no data
   for longer than the threshold; the cause is in Collection Gap.cause), `access_problem` (the
   cloud refused access), `unknown` (no data yet, for example just after a restart).

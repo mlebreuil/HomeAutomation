@@ -127,7 +127,7 @@ docs/
 ├── discovery/
 │   ├── findings.md           # discovery output (story 1)
 │   └── samples/              # anonymised excerpts only
-├── setup-homeassistant.md
+├── nas-setup.md
 ├── backup.md
 ├── export-and-analysis.md
 ├── inventory.md
