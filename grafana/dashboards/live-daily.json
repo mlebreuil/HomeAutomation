@@ -19,7 +19,14 @@
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "title": "Daily energy",
+      "type": "link",
+      "url": "/d/daily-energy",
+      "icon": "dashboard"
+    }
+  ],
   "panels": [
     {
       "datasource": {

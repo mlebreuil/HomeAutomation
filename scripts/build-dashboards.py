@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the Grafana dashboards that embed Flux shared with the tasks.
 
-Writes grafana/dashboards/{health-gaps,monthly-yearly,explore-export}.json. The queries of
+Writes grafana/dashboards/{health-gaps,monthly-yearly,daily-energy,explore-export}.json. The queries of
 "Monthly & yearly" and "Explore & export" reuse influxdb/tasks/lib/yearly-core.flux and
 influxdb/tasks/export-query.flux, so the yearly maths and the export columns have one source.
 Usage: TZ=Europe/Paris scripts/build-dashboards.py   (the time zone defines local months/years)
@@ -60,13 +60,13 @@ def panel(pid, title, kind, x, y, w, h, queries, unit=None, description="", opti
     }
 
 
-def dashboard(uid, title, panels, templating=None, time=("now-30d", "now"), tags=None):
+def dashboard(uid, title, panels, templating=None, time=("now-30d", "now"), tags=None, links=None):
     return {
         "annotations": {"list": []},
         "editable": False,
         "graphTooltip": 1,
         "id": None,
-        "links": [],
+        "links": links or [],
         "panels": panels,
         "refresh": "",
         "schemaVersion": 39,
@@ -255,6 +255,87 @@ monthly_dash = dashboard(
     tags=["energy", "monthly"],
 )
 write("monthly-yearly", monthly_dash)
+
+# ---------------------------------------------------------------- Daily energy
+DAILY = 'from(bucket: "energy_daily")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "energy_summary" and r.period == "day"'
+
+
+def daily(fields: list[str], scale: str = "/ 1000.0") -> str:
+    cond = " or ".join(f'r._field == "{f}"' for f in fields)
+    q = f"{DAILY} and ({cond}))"
+    if scale:
+        q += f"\n  |> map(fn: (r) => ({{r with _value: r._value {scale}}}))"
+    return q
+
+
+def today_so_far(quantity: str) -> str:
+    """Energy since local midnight, integrated from the live power (a stat, kWh)."""
+    return flux(
+        'import "date"\n' + loc,
+        'from(bucket: "energy_raw")\n  |> range(start: date.truncate(t: now(), unit: 1d))\n'
+        f'  |> filter(fn: (r) => r._measurement == "myenergi_live" and r._field == "power_w" and r.quantity == "{quantity}" and r.phase == "total")\n'
+        "  |> group()\n  |> integral(unit: 1h)\n"
+        "  |> map(fn: (r) => ({r with _value: r._value / 1000.0}))",
+    )
+
+
+daily_table_q = (
+    f"{DAILY} and (r._field == \"production_wh\" or r._field == \"consumption_wh\" or r._field == \"import_wh\" or r._field == \"export_wh\" "
+    'or r._field == "ev_wh" or r._field == "ev_solar_wh" or r._field == "ev_grid_wh" or r._field == "self_consumption_ratio" '
+    'or r._field == "ev_solar_ratio" or r._field == "coverage"))\n'
+    '  |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")\n'
+    "  |> map(fn: (r) => ({day: r._time, production_kwh: r.production_wh / 1000.0, consumption_kwh: r.consumption_wh / 1000.0,"
+    " import_kwh: r.import_wh / 1000.0, export_kwh: r.export_wh / 1000.0, self_consumption: r.self_consumption_ratio,"
+    " ev_kwh: r.ev_wh / 1000.0, ev_solar_kwh: r.ev_solar_wh / 1000.0, ev_grid_kwh: r.ev_grid_wh / 1000.0,"
+    " ev_solar_share: r.ev_solar_ratio, coverage: r.coverage}))\n"
+    '  |> group()\n  |> sort(columns: ["day"], desc: true)'
+)
+
+STAT = {"reduceOptions": {"calcs": ["lastNotNull"], "values": False}, "colorMode": "none", "graphMode": "none"}
+daily_note = (
+    "**Where these figures come from.** The *today* figures add up the live power since local midnight "
+    f"({TZ}); they are an estimate and show `no data` for a quantity that has not reported yet (for example "
+    "solar before sunrise). The daily bars use the per-minute cloud records, summarised per local day, so a day "
+    "appears once the importer has read it from the cloud (the daily `repair` job, see `docs/nas-setup.md`). "
+    "`Coverage` is the share of the day that had data; a day below 100% has an explained gap (see *Health & gaps*). "
+    "House consumption is derived (import + generation - export)."
+)
+
+daily_dash = dashboard(
+    "daily-energy",
+    "Daily energy",
+    [
+        panel(1, "Grid import today (kWh)", "stat", 0, 0, 5, 4, [today_so_far("grid_import")], unit="kwatth", options=STAT,
+              description="Energy since local midnight, integrated from the live power.", defaults={"noValue": "no data", "decimals": 2}),
+        panel(2, "Grid export today (kWh)", "stat", 5, 0, 5, 4, [today_so_far("grid_export")], unit="kwatth", options=STAT,
+              description="Energy since local midnight, integrated from the live power.", defaults={"noValue": "no data", "decimals": 2}),
+        panel(3, "Solar production today (kWh)", "stat", 10, 0, 5, 4, [today_so_far("generation")], unit="kwatth", options=STAT,
+              description="Energy since local midnight, integrated from the live power.", defaults={"noValue": "no data", "decimals": 2}),
+        panel(4, "House consumption today (kWh)", "stat", 15, 0, 5, 4, [today_so_far("house_consumption")], unit="kwatth", options=STAT,
+              description="Energy since local midnight, integrated from the live power.", defaults={"noValue": "no data", "decimals": 2}),
+        panel(5, "EV charging today (kWh)", "stat", 20, 0, 4, 4, [today_so_far("ev_charge")], unit="kwatth", options=STAT,
+              description="Energy since local midnight, integrated from the live power.", defaults={"noValue": "no data", "decimals": 2}),
+        panel(6, "Production, consumption, import and export per day", "timeseries", 0, 4, 12, 9,
+              [daily(["production_wh", "consumption_wh", "import_wh", "export_wh"])], unit="kwatth", options=LEGEND, defaults=BARS),
+        panel(7, "EV energy per day: solar and grid", "timeseries", 12, 4, 12, 9,
+              [daily(["ev_solar_wh", "ev_grid_wh"])], unit="kwatth", options=LEGEND,
+              defaults={**BARS, "custom": {**BARS["custom"], "stacking": {"mode": "normal"}}}),
+        panel(8, "Self-consumption rate per day", "timeseries", 0, 13, 8, 8,
+              [daily(["self_consumption_ratio"], scale="")], unit="percentunit", options=LEGEND, defaults=BARS),
+        panel(9, "Solar-powered EV share per day", "timeseries", 8, 13, 8, 8,
+              [daily(["ev_solar_ratio"], scale="")], unit="percentunit", options=LEGEND, defaults=BARS),
+        panel(10, "Coverage per day (share of the day with data)", "timeseries", 16, 13, 8, 8,
+              [daily(["coverage"], scale="")], unit="percentunit", options=LEGEND,
+              description="Below 100% means part of the day has no data.", defaults={**BARS, "min": 0, "max": 1}),
+        panel(11, "Daily values (use Inspect > Data > Download CSV)", "table", 0, 21, 24, 10, [daily_table_q],
+              description="One row per local day in kWh; a missing value is empty, never zero.", defaults={"decimals": 2}),
+        text(12, "Where these figures come from", 0, 31, 24, 5, daily_note),
+    ],
+    time=("now-30d", "now"),
+    tags=["energy", "daily"],
+    links=[{"title": "Live & daily", "type": "link", "url": "/d/live-daily", "icon": "dashboard"}],
+)
+write("daily-energy", daily_dash)
 
 # ---------------------------------------------------------------- Explore & export
 export_src = (ROOT / "influxdb/tasks/export-query.flux").read_text()
