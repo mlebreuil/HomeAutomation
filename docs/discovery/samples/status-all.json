@@ -1,0 +1,97 @@
+[
+  {
+    "eddi": []
+  },
+  {
+    "harvi": [
+      {
+        "deviceClass": "HARVI",
+        "sno": "SERIAL-1",
+        "dat": "30-01-2027",
+        "tim": "16:23:13",
+        "ectp1": -12,
+        "ectp2": -3,
+        "ectp3": -54,
+        "ectt1": "Generation",
+        "ectt2": "Generation",
+        "ectt3": "Generation",
+        "ect1p": 1,
+        "ect2p": 2,
+        "ect3p": 3,
+        "fwv": "3170S0.000",
+        "productCode": "3170"
+      }
+    ]
+  },
+  {
+    "libbi": []
+  },
+  {
+    "zappi": [
+      {
+        "deviceClass": "ZAPPI",
+        "sno": "SERIAL-2",
+        "dat": "30-01-2027",
+        "tim": "22:40:05",
+        "ectp1": 3684,
+        "ectp2": 3629,
+        "ectp3": 3714,
+        "ectt1": "Internal Load",
+        "ectt2": "Internal Load",
+        "ectt3": "Internal Load",
+        "bsm": 1,
+        "bst": 0,
+        "dst": 1,
+        "div": 11027,
+        "frq": 49.95,
+        "gen": 0,
+        "grd": 11941,
+        "pha": 1,
+        "pri": 1,
+        "sta": 4,
+        "tz": 3,
+        "vol": 2289,
+        "che": 1.36,
+        "isVHubEnabled": false,
+        "bss": 0,
+        "lck": 16,
+        "pst": "C2",
+        "tbk": 10,
+        "zmo": 3,
+        "pwm": 2658,
+        "zs": 3078,
+        "rdc": -8,
+        "rac": 29,
+        "rrac": -37,
+        "zsh": 12,
+        "zsl": 6,
+        "ectp4": 3877,
+        "ectp5": 4313,
+        "ectp6": 3822,
+        "ectt4": "Grid",
+        "ectt5": "Grid",
+        "ectt6": "Grid",
+        "beingTamperedWith": false,
+        "batteryDischargeEnabled": false,
+        "g100LockoutState": "NONE",
+        "phaseSetting": "SINGLE_PHASE",
+        "wifiLink": false,
+        "ethernetLink": false,
+        "ocppEnabled": false,
+        "mgl": 80,
+        "sbh": 17,
+        "sbk": 5,
+        "sbm": 0,
+        "fwv": "3560S5.418",
+        "cmt": 254,
+        "newAppAvailable": false,
+        "newBootloaderAvailable": false,
+        "productCode": "3560"
+      }
+    ]
+  },
+  {
+    "asn": "s18.myenergi.net",
+    "fwv": "3401S5.007"
+  }
+]

@@ -1,0 +1,19 @@
+# Home Assistant configuration for the Home Energy Data Platform.
+default_config:
+
+homeassistant:
+  packages: !include_dir_named packages
+
+recorder:
+  purge_keep_days: 10
+
+# Configure the InfluxDB connection in Home Assistant under Settings > Devices & services.
+# Keep supported YAML options here: only serial-free helper sensors and health probes are written
+# as `ha_native`. The raw integration entity IDs can contain serials, so do not include them.
+influxdb:
+  override_measurement: ha_native
+  include:
+    entity_globs:
+      - sensor.myenergi_helper_*
+      - sensor.health_*
+      - binary_sensor.health_*

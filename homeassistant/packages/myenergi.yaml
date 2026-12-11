@@ -1,0 +1,344 @@
+# Helper sensors expose stable entity IDs for live myenergi measurements.
+# Values are discovered from the integration's friendly names because the site and
+# device names are configured outside this repository.
+template:
+  - sensor:
+      - name: "Myenergi Helper Grid Import"
+        unique_id: myenergi_helper_grid_import
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Power import$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list
+             | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Power import$', 'ignorecase')
+             | list %}
+          {{ matches | map(attribute='state') | map('float', 0) | sum
+             if matches | count > 0 else 0 }}
+
+      - name: "Myenergi Helper Grid Export"
+        unique_id: myenergi_helper_grid_export
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Power export$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list
+             | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Power export$', 'ignorecase')
+             | list %}
+          {{ matches | map(attribute='state') | map('float', 0) | sum
+             if matches | count > 0 else 0 }}
+
+      - name: "Myenergi Helper Home Consumption"
+        unique_id: myenergi_helper_home_consumption
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ is_number(states('sensor.myenergi_helper_grid_import'))
+             and is_number(states('sensor.myenergi_helper_solar_production'))
+             and is_number(states('sensor.myenergi_helper_grid_export')) }}
+        state: >
+          {{ states('sensor.myenergi_helper_grid_import') | float(0)
+             + states('sensor.myenergi_helper_solar_production') | float(0)
+             - states('sensor.myenergi_helper_grid_export') | float(0) }}
+
+      - name: "Myenergi Helper EV Charging Power"
+        unique_id: myenergi_helper_ev_charging_power
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Power charging$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list
+             | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Power charging$', 'ignorecase')
+             | list %}
+          {{ matches | map(attribute='state') | map('float', 0) | sum
+             if matches | count > 0 else 0 }}
+
+      - name: "Myenergi Helper Zappi Grid Import Phase 1"
+        unique_id: myenergi_helper_zappi_grid_import_phase_1
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT4$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT4$', 'ignorecase')
+             | list %}
+          {% set ns = namespace(total=0) %}
+          {% for entity in matches %}
+            {% set value = entity.state | float(0) %}
+            {% if value > 0 %}{% set ns.total = ns.total + value %}{% endif %}
+          {% endfor %}
+          {{ ns.total }}
+
+      - name: "Myenergi Helper Zappi Grid Import Phase 2"
+        unique_id: myenergi_helper_zappi_grid_import_phase_2
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT5$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT5$', 'ignorecase')
+             | list %}
+          {% set ns = namespace(total=0) %}
+          {% for entity in matches %}
+            {% set value = entity.state | float(0) %}
+            {% if value > 0 %}{% set ns.total = ns.total + value %}{% endif %}
+          {% endfor %}
+          {{ ns.total }}
+
+      - name: "Myenergi Helper Zappi Grid Import Phase 3"
+        unique_id: myenergi_helper_zappi_grid_import_phase_3
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT6$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT6$', 'ignorecase')
+             | list %}
+          {% set ns = namespace(total=0) %}
+          {% for entity in matches %}
+            {% set value = entity.state | float(0) %}
+            {% if value > 0 %}{% set ns.total = ns.total + value %}{% endif %}
+          {% endfor %}
+          {{ ns.total }}
+
+      - name: "Myenergi Helper Zappi Grid Export Phase 1"
+        unique_id: myenergi_helper_zappi_grid_export_phase_1
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT4$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT4$', 'ignorecase')
+             | list %}
+          {% set ns = namespace(total=0) %}
+          {% for entity in matches %}
+            {% set value = entity.state | float(0) %}
+            {% if value < 0 %}{% set ns.total = ns.total - value %}{% endif %}
+          {% endfor %}
+          {{ ns.total }}
+
+      - name: "Myenergi Helper Zappi Grid Export Phase 2"
+        unique_id: myenergi_helper_zappi_grid_export_phase_2
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT5$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT5$', 'ignorecase')
+             | list %}
+          {% set ns = namespace(total=0) %}
+          {% for entity in matches %}
+            {% set value = entity.state | float(0) %}
+            {% if value < 0 %}{% set ns.total = ns.total - value %}{% endif %}
+          {% endfor %}
+          {{ ns.total }}
+
+      - name: "Myenergi Helper Zappi Grid Export Phase 3"
+        unique_id: myenergi_helper_zappi_grid_export_phase_3
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT6$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Grid CT6$', 'ignorecase')
+             | list %}
+          {% set ns = namespace(total=0) %}
+          {% for entity in matches %}
+            {% set value = entity.state | float(0) %}
+            {% if value < 0 %}{% set ns.total = ns.total - value %}{% endif %}
+          {% endfor %}
+          {{ ns.total }}
+
+      - name: "Myenergi Helper Zappi EV Charging Phase 1"
+        unique_id: myenergi_helper_zappi_ev_charging_phase_1
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Internal Load CT1$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Internal Load CT1$', 'ignorecase')
+             | list %}
+          {{ matches | map(attribute='state') | map('float', 0) | sum }}
+
+      - name: "Myenergi Helper Zappi EV Charging Phase 2"
+        unique_id: myenergi_helper_zappi_ev_charging_phase_2
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Internal Load CT2$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Internal Load CT2$', 'ignorecase')
+             | list %}
+          {{ matches | map(attribute='state') | map('float', 0) | sum }}
+
+      - name: "Myenergi Helper Zappi EV Charging Phase 3"
+        unique_id: myenergi_helper_zappi_ev_charging_phase_3
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Internal Load CT3$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Zappi Internal Load CT3$', 'ignorecase')
+             | list %}
+          {{ matches | map(attribute='state') | map('float', 0) | sum }}
+
+      - name: "Myenergi Helper Harvi Generation Phase 1"
+        unique_id: myenergi_helper_harvi_generation_phase_1
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Generation CT1$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Generation CT1$', 'ignorecase')
+             | list %}
+          {{ matches | map(attribute='state') | map('float', 0) | sum }}
+
+      - name: "Myenergi Helper Harvi Generation Phase 2"
+        unique_id: myenergi_helper_harvi_generation_phase_2
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Generation CT2$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Generation CT2$', 'ignorecase')
+             | list %}
+          {{ matches | map(attribute='state') | map('float', 0) | sum }}
+
+      - name: "Myenergi Helper Harvi Generation Phase 3"
+        unique_id: myenergi_helper_harvi_generation_phase_3
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Generation CT3$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Generation CT3$', 'ignorecase')
+             | list %}
+          {{ matches | map(attribute='state') | map('float', 0) | sum }}
+
+      - name: "Myenergi Helper Solar Production"
+        unique_id: myenergi_helper_solar_production
+        device_class: power
+        unit_of_measurement: "W"
+        state_class: measurement
+        availability: >
+          {{ states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Power generation$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | list
+             | count > 0 }}
+        state: >
+          {% set matches = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Power generation$', 'ignorecase')
+             | list %}
+          {{ matches | map(attribute='state') | map('float', 0) | sum
+             if matches | count > 0 else 0 }}

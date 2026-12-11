@@ -1,0 +1,15 @@
+# Entity policy for the myenergi integration (FR-004, FR-017, research.md R7).
+platform: myenergi
+
+# Polling interval in seconds. 60 s: the integration default, matching the per-minute history,
+# and the cadence community users report (docs/discovery/findings.md section 5). Do not go lower
+# without a rate probe.
+polling_interval_seconds: 60
+
+# Entity domains of the integration that can change device settings. Every myenergi entity in
+# one of these domains is disabled in the entity registry and never exposed on dashboards.
+# (The integration's services, e.g. myenergi_boost, cannot be disabled: never call them.)
+disable_domains:
+  - number
+  - select
+  - switch

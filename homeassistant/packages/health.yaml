@@ -1,0 +1,103 @@
+# Health probes (research.md R8). Each probe is written to InfluxDB as `ha_native` once a minute
+# (a trigger-based template entity whose `checked` attribute changes every minute, so the
+# InfluxDB integration records a point even when the value is unchanged). The entity IDs and
+# components are listed in influxdb/tasks/probe-map.csv; the gap-detection and health-status
+# tasks read them from there.
+
+# Raw probes (not recorded): shell checks through curl, which the Home Assistant image provides.
+command_line:
+  - binary_sensor:
+      name: "Probe internet"
+      unique_id: probe_internet
+      # A neutral host that is not part of the myenergi service.
+      command: "curl -s -o /dev/null -m 8 -w '%{http_code}' https://connectivitycheck.gstatic.com/generate_204"
+      value_template: "{{ 'ON' if value in ['200', '204'] else 'OFF' }}"
+      payload_on: "ON"
+      payload_off: "OFF"
+      scan_interval: 60
+      command_timeout: 12
+  - binary_sensor:
+      name: "Probe myenergi cloud"
+      unique_id: probe_myenergi_cloud
+      # Unauthenticated: any HTTP answer (a 401 digest challenge included) means the cloud is
+      # reachable; 000 means no connection.
+      command: "curl -s -o /dev/null -m 8 -w '%{http_code}' https://director.myenergi.net/cgi-jstatus-*"
+      value_template: "{{ 'ON' if value not in ['000', ''] else 'OFF' }}"
+      payload_on: "ON"
+      payload_off: "OFF"
+      scan_interval: 60
+      command_timeout: 12
+
+  - sensor:
+      name: "Probe storage free percent"
+      unique_id: probe_storage_free_percent
+      # Free space of the NAS data volume, mounted read-only at /data-volume
+      # (compose/docker-compose.yml); the same figure the NAS reports for the volume (FR-022).
+      command: "df -P /data-volume | awk 'NR==2 {gsub(\"%\", \"\", $5); print 100 - $5}'"
+      unit_of_measurement: "%"
+      scan_interval: 60
+      command_timeout: 10
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: "Health collector heartbeat"
+        unique_id: health_collector_heartbeat
+        state_class: measurement
+        state: "{{ now().timestamp() | int }}"
+      - name: "Health storage free percent"
+        unique_id: health_storage_free_percent
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: "{{ is_number(states('sensor.probe_storage_free_percent')) }}"
+        state: "{{ states('sensor.probe_storage_free_percent') | float }}"
+        attributes:
+          checked: "{{ now().timestamp() | int }}"
+      # Unix time of the latest report of each device, taken from the integration's entities
+      # (matched by friendly name, like the helper sensors, so no serial appears here). It moves
+      # with every cloud report, even when the measured value stays at zero (solar at night), and
+      # keeps its last value when the device stops reporting.
+      - name: "Health zappi last seen"
+        unique_id: health_zappi_last_seen
+        state_class: measurement
+        state: >
+          {% set m = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Power import$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | map(attribute='last_reported') | map('as_timestamp') | list %}
+          {{ (m | max) | int if m | count > 0 else (this.state | int(0) if this is defined else 0) }}
+        attributes:
+          checked: "{{ now().timestamp() | int }}"
+      - name: "Health harvi last seen"
+        unique_id: health_harvi_last_seen
+        state_class: measurement
+        state: >
+          {% set m = states.sensor
+             | selectattr('attributes.friendly_name', 'defined')
+             | selectattr('attributes.friendly_name', 'search', 'Generation CT[123]$', 'ignorecase')
+             | selectattr('state', 'is_number')
+             | map(attribute='last_reported') | map('as_timestamp') | list %}
+          {{ (m | max) | int if m | count > 0 else (this.state | int(0) if this is defined else 0) }}
+        attributes:
+          checked: "{{ now().timestamp() | int }}"
+    binary_sensor:
+      - name: "Health internet"
+        unique_id: health_internet
+        state: "{{ is_state('binary_sensor.probe_internet', 'on') }}"
+        attributes:
+          checked: "{{ now().timestamp() | int }}"
+      - name: "Health myenergi cloud"
+        unique_id: health_myenergi_cloud
+        state: "{{ is_state('binary_sensor.probe_myenergi_cloud', 'on') }}"
+        attributes:
+          checked: "{{ now().timestamp() | int }}"
+      # Access is refused when the integration's entities turn unavailable while the cloud
+      # answers. How ha-myenergi presents a refused key is recorded in T045.
+      - name: "Health myenergi access"
+        unique_id: health_myenergi_access
+        state: "{{ states('sensor.myenergi_helper_grid_import') not in ['unavailable', 'unknown'] }}"
+        attributes:
+          checked: "{{ now().timestamp() | int }}"

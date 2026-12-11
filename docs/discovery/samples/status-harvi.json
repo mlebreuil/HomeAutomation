@@ -1,0 +1,21 @@
+{
+  "harvi": [
+    {
+      "deviceClass": "HARVI",
+      "sno": "SERIAL-1",
+      "dat": "30-01-2027",
+      "tim": "16:23:13",
+      "ectp1": -12,
+      "ectp2": -3,
+      "ectp3": -54,
+      "ectt1": "Generation",
+      "ectt2": "Generation",
+      "ectt3": "Generation",
+      "ect1p": 1,
+      "ect2p": 2,
+      "ect3p": 3,
+      "fwv": "3170S0.000",
+      "productCode": "3170"
+    }
+  ]
+}

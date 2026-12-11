@@ -1,0 +1,9 @@
+extends: default
+rules:
+  line-length:
+    max: 140
+  document-start: disable
+  truthy:
+    check-keys: false
+ignore: |
+  homeassistant/custom_components/

@@ -1,0 +1,413 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Component state",
+      "description": "Current state of the collector, the myenergi cloud, both devices and the storage; last report time per component.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "cellOptions": {
+              "type": "color-text"
+            }
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "reporting": {
+                  "text": "reporting",
+                  "color": "green"
+                },
+                "silent": {
+                  "text": "silent",
+                  "color": "red"
+                },
+                "access_problem": {
+                  "text": "access problem",
+                  "color": "red"
+                },
+                "unknown": {
+                  "text": "unknown",
+                  "color": "yellow"
+                },
+                "open": {
+                  "text": "open",
+                  "color": "red"
+                },
+                "closed": {
+                  "text": "closed",
+                  "color": "orange"
+                },
+                "repaired": {
+                  "text": "repaired",
+                  "color": "blue"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_seen"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "displayName",
+                "value": "last reported"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"health\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"health_status\" and (r._field == \"state\" or r._field == \"last_seen\"))\n  |> last()\n  |> pivot(rowKey: [\"component\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({component: r.component, state: r.state, last_seen: if r.last_seen > 0 then r.last_seen * 1000 else 0}))\n  |> group()\n  |> sort(columns: [\"component\"])",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "gauge",
+      "title": "Free space (data volume)",
+      "description": "Free space of the NAS data volume. Warning below 15% (FR-022).",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 15
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "showThresholdMarkers": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"health\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"health_status\" and r.component == \"storage\" and r._field == \"free_percent\")\n  |> last()",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Free space warning",
+      "description": "Shows LOW when the free space is below the 15% warning threshold.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "spanNulls": false
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "LOW",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "OK",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "colorMode": "background",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"health\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"health_status\" and r.component == \"storage\" and r._field == \"free_percent\")\n  |> last()\n  |> map(fn: (r) => ({r with _value: if r._value < 15.0 then 0 else 1}))",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Gaps and their causes",
+      "description": "Collection gaps with cause (collector, connection, cloud, access, device). Repaired gaps (filled from the cloud history) are shown in blue; the live view still shows them as gaps.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "reporting": {
+                  "text": "reporting",
+                  "color": "green"
+                },
+                "silent": {
+                  "text": "silent",
+                  "color": "red"
+                },
+                "access_problem": {
+                  "text": "access problem",
+                  "color": "red"
+                },
+                "unknown": {
+                  "text": "unknown",
+                  "color": "yellow"
+                },
+                "open": {
+                  "text": "open",
+                  "color": "red"
+                },
+                "closed": {
+                  "text": "closed",
+                  "color": "orange"
+                },
+                "repaired": {
+                  "text": "repaired",
+                  "color": "blue"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"health\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"collection_gap\")\n  |> pivot(rowKey: [\"_time\", \"device\", \"cause\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({start: r._time, end: r.end_ms, cause: r.cause, device: r.device, minutes: r.minutes, state: r.state}))\n  |> group()\n  |> sort(columns: [\"start\"], desc: true)",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Grid import (live): a missing period is a gap, never zero",
+      "description": "Missing data is drawn as a break in the line (FR-007).",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false,
+            "drawStyle": "line",
+            "showPoints": "never"
+          },
+          "unit": "watt"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"energy_raw\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"myenergi_live\" and r._field == \"power_w\" and r.quantity == \"grid_import\" and r.phase == \"total\")\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: true)",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": [
+    "energy",
+    "health"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "Health & gaps",
+  "uid": "health-gaps",
+  "version": 1
+}

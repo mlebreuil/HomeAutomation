@@ -1,0 +1,562 @@
+{
+  "devices": {
+    "harvi-SERIAL-1": {
+      "type": "harvi",
+      "live_fields": [
+        "dat",
+        "deviceClass",
+        "ect1p",
+        "ect2p",
+        "ect3p",
+        "ectp1",
+        "ectp2",
+        "ectp3",
+        "ectt1",
+        "ectt2",
+        "ectt3",
+        "fwv",
+        "harvi",
+        "productCode",
+        "sno",
+        "tim"
+      ],
+      "refresh": {
+        "samples": 4,
+        "interval_seconds": 10.0,
+        "changes_observed": 0
+      },
+      "history": {
+        "minute": {
+          "1d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "7d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "30d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "90d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "365d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "730d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "1095d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "1825d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          }
+        },
+        "hour": {
+          "1d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "7d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "30d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "90d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "365d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "730d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "1095d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          },
+          "1825d": {
+            "status": 200,
+            "rows": 0,
+            "fields": []
+          }
+        }
+      },
+      "earliest": {
+        "found": false
+      }
+    },
+    "zappi-SERIAL-2": {
+      "type": "zappi",
+      "live_fields": [
+        "batteryDischargeEnabled",
+        "beingTamperedWith",
+        "bsm",
+        "bss",
+        "bst",
+        "che",
+        "cmt",
+        "dat",
+        "deviceClass",
+        "div",
+        "dst",
+        "ectp1",
+        "ectp2",
+        "ectp3",
+        "ectp4",
+        "ectp5",
+        "ectp6",
+        "ectt1",
+        "ectt2",
+        "ectt3",
+        "ectt4",
+        "ectt5",
+        "ectt6",
+        "ethernetLink",
+        "frq",
+        "fwv",
+        "g100LockoutState",
+        "gen",
+        "grd",
+        "isVHubEnabled",
+        "lck",
+        "mgl",
+        "newAppAvailable",
+        "newBootloaderAvailable",
+        "ocppEnabled",
+        "pha",
+        "phaseSetting",
+        "pri",
+        "productCode",
+        "pst",
+        "pwm",
+        "rac",
+        "rdc",
+        "rrac",
+        "sbh",
+        "sbk",
+        "sbm",
+        "sno",
+        "sta",
+        "tbk",
+        "tim",
+        "tz",
+        "vol",
+        "wifiLink",
+        "zappi",
+        "zmo",
+        "zs",
+        "zsh",
+        "zsl"
+      ],
+      "refresh": {
+        "samples": 4,
+        "interval_seconds": 10.0,
+        "changes_observed": 3
+      },
+      "history": {
+        "minute": {
+          "1d": {
+            "status": 200,
+            "rows": 1441,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "frq",
+              "gen",
+              "gep",
+              "h1d",
+              "h2d",
+              "h3d",
+              "hr",
+              "imp",
+              "min",
+              "mon",
+              "nect1",
+              "nect2",
+              "nect3",
+              "pect1",
+              "pect2",
+              "pect3",
+              "v1",
+              "yr"
+            ]
+          },
+          "7d": {
+            "status": 200,
+            "rows": 1441,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "frq",
+              "gen",
+              "gep",
+              "hr",
+              "imp",
+              "min",
+              "mon",
+              "nect1",
+              "nect2",
+              "nect3",
+              "pect1",
+              "pect2",
+              "pect3",
+              "v1",
+              "yr"
+            ]
+          },
+          "30d": {
+            "status": 200,
+            "rows": 1440,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "frq",
+              "gen",
+              "gep",
+              "h1b",
+              "h1d",
+              "h2b",
+              "h2d",
+              "h3b",
+              "h3d",
+              "hr",
+              "imp",
+              "min",
+              "mon",
+              "nect1",
+              "nect2",
+              "nect3",
+              "pect1",
+              "pect2",
+              "pect3",
+              "v1",
+              "yr"
+            ]
+          },
+          "90d": {
+            "status": 200,
+            "rows": 1441,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "frq",
+              "gen",
+              "gep",
+              "hr",
+              "imp",
+              "min",
+              "mon",
+              "nect1",
+              "nect2",
+              "nect3",
+              "pect1",
+              "pect2",
+              "pect3",
+              "v1",
+              "yr"
+            ]
+          },
+          "365d": {
+            "status": 200,
+            "rows": 1441,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "frq",
+              "gen",
+              "gep",
+              "h1d",
+              "h2d",
+              "h3d",
+              "hr",
+              "imp",
+              "min",
+              "mon",
+              "nect1",
+              "nect2",
+              "nect3",
+              "pect1",
+              "pect2",
+              "pect3",
+              "v1",
+              "yr"
+            ]
+          },
+          "730d": {
+            "status": 200,
+            "rows": 1428,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "frq",
+              "gen",
+              "gep",
+              "h1b",
+              "h1d",
+              "h2b",
+              "h2d",
+              "h3b",
+              "h3d",
+              "hr",
+              "imp",
+              "min",
+              "mon",
+              "nect1",
+              "nect2",
+              "nect3",
+              "pect1",
+              "pect2",
+              "pect3",
+              "v1",
+              "yr"
+            ]
+          },
+          "1095d": {
+            "status": 200,
+            "rows": 1441,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "frq",
+              "gen",
+              "gep",
+              "h1d",
+              "h2d",
+              "h3d",
+              "hr",
+              "imp",
+              "min",
+              "mon",
+              "nect1",
+              "nect2",
+              "nect3",
+              "pect1",
+              "pect2",
+              "pect3",
+              "v1",
+              "yr"
+            ]
+          },
+          "1825d": {
+            "status": 200,
+            "rows": 1440,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "frq",
+              "gen",
+              "gep",
+              "h1d",
+              "h2d",
+              "h3d",
+              "hr",
+              "imp",
+              "min",
+              "mon",
+              "nect1",
+              "nect2",
+              "nect3",
+              "pect1",
+              "pect2",
+              "pect3",
+              "v1",
+              "yr"
+            ]
+          }
+        },
+        "hour": {
+          "1d": {
+            "status": 200,
+            "rows": 24,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "gen",
+              "gep",
+              "h1d",
+              "h2d",
+              "h3d",
+              "hr",
+              "imp",
+              "mon",
+              "yr"
+            ]
+          },
+          "7d": {
+            "status": 200,
+            "rows": 24,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "gen",
+              "gep",
+              "hr",
+              "imp",
+              "mon",
+              "yr"
+            ]
+          },
+          "30d": {
+            "status": 200,
+            "rows": 24,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "gen",
+              "gep",
+              "h1b",
+              "h1d",
+              "h2b",
+              "h2d",
+              "h3b",
+              "h3d",
+              "hr",
+              "imp",
+              "mon",
+              "yr"
+            ]
+          },
+          "90d": {
+            "status": 200,
+            "rows": 24,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "gen",
+              "gep",
+              "hr",
+              "imp",
+              "mon",
+              "yr"
+            ]
+          },
+          "365d": {
+            "status": 200,
+            "rows": 24,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "gen",
+              "gep",
+              "h1d",
+              "h2d",
+              "h3d",
+              "hr",
+              "imp",
+              "mon",
+              "yr"
+            ]
+          },
+          "730d": {
+            "status": 200,
+            "rows": 24,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "gen",
+              "gep",
+              "h1b",
+              "h1d",
+              "h2b",
+              "h2d",
+              "h3b",
+              "h3d",
+              "hr",
+              "imp",
+              "mon",
+              "yr"
+            ]
+          },
+          "1095d": {
+            "status": 200,
+            "rows": 24,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "gen",
+              "gep",
+              "h1d",
+              "h2d",
+              "h3d",
+              "hr",
+              "imp",
+              "mon",
+              "yr"
+            ]
+          },
+          "1825d": {
+            "status": 200,
+            "rows": 24,
+            "fields": [
+              "dom",
+              "dow",
+              "exp",
+              "gen",
+              "gep",
+              "h1d",
+              "h2d",
+              "h3d",
+              "hr",
+              "imp",
+              "mon",
+              "yr"
+            ]
+          }
+        }
+      },
+      "earliest": {
+        "found": true,
+        "age_days_at_least": 1825,
+        "bounded": false
+      }
+    }
+  },
+  "requests_made": 53,
+  "rate_limit_seen": false,
+  "invalid_key_response": "refused"
+}
