@@ -2,7 +2,7 @@
 """Create the `myenergi` config entry and apply the entity policy (Principle III).
 
 Prerequisites: Home Assistant is running, the owner account exists, and a long-lived access
-token is in HOMEASSISTANT_API_TOKEN (see docs/setup-homeassistant.md). Credentials are read
+token is in HOMEASSISTANT_API_TOKEN (see docs/nas-setup.md). Credentials are read
 from the environment and never printed. Safe to rerun: an existing entry is kept.
 
   set -a; . compose/.env; set +a; python homeassistant/setup/setup_myenergi.py
