@@ -93,6 +93,8 @@ example 04:00), with these settings:
 
 ## 4. Restore the InfluxDB data
 
+The snapshot files are written by root and are readable by root only; use `sudo` to read or copy them.
+
 1. If the stack runs, stop it: `docker compose ... down`. Empty `influxdb/data` and `influxdb/config`
    under the volume root (the old database is replaced).
 2. Put the snapshot back: restore the `backups` folder (or the version you want) with Hyper Backup,
@@ -134,5 +136,7 @@ example 04:00), with these settings:
 | Backup of a throwaway InfluxDB 2.7.12 holding 5,000 `myenergi_minute` points, restored with `influx restore --full` into a second throwaway container | **Done 2026-12-09**: `energy_raw` count 5000 in the source and 5000 after the restore |
 | The snapshot sequence of section 3 (`backup` to a temporary folder, `docker cp`, swap) and the restore of section 4 (`docker cp`, `restore --full`) on throwaway containers | **Done 2026-12-11**: the points written were the points counted after the restore |
 | `influx backup` with an all-access token fails with `read:authorizations is unauthorized`; after `influxd recovery auth create-operator` (InfluxDB stopped) the backup works and the other tokens still work | **Done 2026-12-11** on a throwaway instance; the same error was seen on the NAS |
-| The Hyper Backup task lists only the `backups` shared folder, with encryption and rotation | **Open: to be confirmed by the household on the NAS** (Hyper Backup → task → *Backup source*) |
-| Restore on the NAS from the real snapshot into a throwaway container | **Open**: after the first scheduled snapshot, restore it into a second container and compare the `energy_raw` count (query in `docs/validation-results.md`) |
+| The Hyper Backup task is configured for the `backups` shared folder | **Done 2026-12-11**, confirmed by the household |
+| The snapshot task on the NAS (with the operator token) | **Done 2026-12-11**: it ran twice without error and wrote the snapshot into `backups/influxdb/latest` (running it again simply replaces it) |
+| Integrity check of the snapshot files (manifest versus files, `gzip -t`) | **Open**: the files are readable by root only, so run the check with `sudo sh -s` |
+| Restore of a real snapshot into a throwaway container, comparing the `energy_raw` counts | **Open, planned by the household**: a real restore test later; for reference, `energy_raw` held 32,388,205 `myenergi_minute` points up to 2026-12-01 (2,119 daily and 71 monthly summaries) |
