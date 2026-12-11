@@ -48,6 +48,6 @@ umask 077
   echo "INFLUXDB_TOKEN_HOMEASSISTANT=$(make_token homeassistant --write-bucket "$RAW" --write-bucket "$HEALTH")"
   echo "INFLUXDB_TOKEN_IMPORTER=$(make_token importer --write-bucket "$RAW" --write-bucket "$HEALTH" --read-bucket "$RAW" --read-bucket "$HEALTH")"
   echo "INFLUXDB_TOKEN_GRAFANA=$(make_token grafana --read-bucket "$RAW" --read-bucket "$HOURLY" --read-bucket "$DAILY" --read-bucket "$MONTHLY" --read-bucket "$HEALTH")"
-  echo "INFLUXDB_TOKEN_TASKS=$(make_token tasks --read-bucket "$RAW" --read-bucket "$HEALTH" --write-bucket "$HOURLY" --write-bucket "$DAILY" --write-bucket "$MONTHLY" --write-bucket "$RAW" --write-bucket "$HEALTH" --write-tasks)"
+  echo "INFLUXDB_TOKEN_TASKS=$(make_token tasks --read-bucket "$RAW" --read-bucket "$HEALTH" --read-bucket "$HOURLY" --read-bucket "$DAILY" --read-bucket "$MONTHLY" --write-bucket "$HOURLY" --write-bucket "$DAILY" --write-bucket "$MONTHLY" --write-bucket "$RAW" --write-bucket "$HEALTH" --read-tasks --write-tasks)"
 } > "$TOKENS_FILE"
 echo "consumer tokens written to $TOKENS_FILE (copy them into compose/.env, then delete the file)"

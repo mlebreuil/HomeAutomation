@@ -1,0 +1,8 @@
+entity_id,component,signal
+sensor.health_collector_heartbeat,collector,heartbeat
+binary_sensor.health_internet,connection,internet
+binary_sensor.health_myenergi_cloud,cloud,cloud
+binary_sensor.health_myenergi_access,access,access
+sensor.health_zappi_last_seen,zappi,last_seen
+sensor.health_harvi_last_seen,harvi,last_seen
+sensor.health_storage_free_percent,storage,storage_free
