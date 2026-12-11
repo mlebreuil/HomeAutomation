@@ -201,6 +201,24 @@ last_month_q = (
     "  |> group()\n  |> sort(columns: [\"_time\"])\n  |> tail(n: 2)\n  |> first()"
 ).replace("v.timeRangeStart", "-70d").replace("v.timeRangeStop", "now()")
 
+last_month_self_q = last_month_q.replace("ev_solar_ratio", "self_consumption_ratio")
+
+# Self-consumption over the selected period: (production - export) / production from the summed
+# monthly energies (never an average of the monthly ratios); empty when there is no production.
+period_self_q = (
+    f'{MONTHLY} and (r._field == "production_wh" or r._field == "export_wh"))\n'
+    "  |> group()\n"
+    "  |> reduce(\n"
+    "    identity: {production: 0.0, export: 0.0},\n"
+    "    fn: (r, accumulator) => ({\n"
+    '      production: accumulator.production + (if r._field == "production_wh" then r._value else 0.0),\n'
+    '      export: accumulator.export + (if r._field == "export_wh" then r._value else 0.0),\n'
+    "    }),\n"
+    "  )\n"
+    "  |> filter(fn: (r) => r.production > 0.0)\n"
+    "  |> map(fn: (r) => ({_time: now(), _value: (r.production - r.export) / r.production}))"
+)
+
 earliest_q = (
     'from(bucket: "energy_monthly")\n  |> range(start: 2000-01-01T00:00:00Z)\n'
     '  |> filter(fn: (r) => r._measurement == "energy_summary" and r._field == "coverage")\n'
@@ -231,25 +249,31 @@ monthly_dash = dashboard(
         panel(1, "Solar-powered share of EV charging (last full month)", "stat", 0, 0, 6, 5, [last_month_q], unit="percentunit",
               description="Share of the EV energy of the last full month that came from solar (SC-004).",
               options={"reduceOptions": {"calcs": ["lastNotNull"], "values": False}}),  # fmt: skip
-        panel(2, "Earliest available date", "stat", 6, 0, 6, 5, [earliest_q], unit="dateTimeAsIso",
+        panel(10, "Self-consumption rate (last full month)", "stat", 6, 0, 6, 5, [last_month_self_q], unit="percentunit",
+              description="Share of the solar production of the last full month that was used at home: (production - export) / production.",
+              options={"reduceOptions": {"calcs": ["lastNotNull"], "values": False}}),  # fmt: skip
+        panel(11, "Self-consumption rate (selected period)", "stat", 12, 0, 6, 5, [period_self_q], unit="percentunit",
+              description="(production - export) / production over the whole months that start inside the selected time range (a month that began before the range starts is left out), computed from the summed monthly energies, not by averaging the monthly rates. Change the range at the top right.",
+              options={"reduceOptions": {"calcs": ["lastNotNull"], "values": False}}),  # fmt: skip
+        panel(2, "Earliest available date", "stat", 18, 0, 6, 5, [earliest_q], unit="dateTimeAsIso",
               description="Start of the available history (first monthly summary).",
               options={"reduceOptions": {"calcs": ["lastNotNull"], "values": False}}),  # fmt: skip
-        panel(3, "Data resolution (last 30 days)", "table", 12, 0, 12, 5, [resolution_q],
+        panel(3, "Data resolution (last 30 days)", "table", 0, 5, 24, 4, [resolution_q],
               description="Resolution of the stored records: `minute` for imported cloud history, `live` for Home Assistant data."),
-        panel(4, "Production, consumption, import and export per month", "timeseries", 0, 5, 12, 9,
+        panel(4, "Production, consumption, import and export per month", "timeseries", 0, 9, 12, 9,
               [monthly(["production_wh", "consumption_wh", "import_wh", "export_wh"])], unit="kwatth",
               options=LEGEND, defaults=BARS),
-        panel(5, "Self-consumption rate per month", "timeseries", 12, 5, 12, 9,
+        panel(5, "Self-consumption rate per month", "timeseries", 12, 9, 12, 9,
               [monthly(["self_consumption_ratio"], scale="")], unit="percentunit", options=LEGEND, defaults=BARS),
-        panel(6, "EV energy per month: solar and grid", "timeseries", 0, 14, 12, 9,
+        panel(6, "EV energy per month: solar and grid", "timeseries", 0, 18, 12, 9,
               [monthly(["ev_solar_wh", "ev_grid_wh"])], unit="kwatth", options=LEGEND,
               defaults={**BARS, "custom": {**BARS["custom"], "stacking": {"mode": "normal"}}}),
-        panel(7, "Solar-powered EV share per month", "timeseries", 12, 14, 12, 9,
+        panel(7, "Solar-powered EV share per month", "timeseries", 12, 18, 12, 9,
               [monthly(["ev_solar_ratio"], scale="")], unit="percentunit", options=LEGEND, defaults=BARS),
-        panel(8, "Yearly summary", "table", 0, 23, 24, 7, [yearly_q],
+        panel(8, "Yearly summary", "table", 0, 27, 24, 7, [yearly_q],
               description="Derived from the monthly summaries at query time; ratios recomputed from annual sums.",
               defaults={"decimals": 2}),
-        text(9, "How these figures are calculated", 0, 30, 24, 5, basis),
+        text(9, "How these figures are calculated", 0, 34, 24, 5, basis),
     ],
     time=("now-3y", "now"),
     tags=["energy", "monthly"],
