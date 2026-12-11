@@ -31,7 +31,9 @@ Steps: [requirements](#1-requirements) → [sync](#2-sync-the-project) →
   configure or verify those rules.
 - All Compose services use host networking, so they use the NAS DNS configuration and bind directly
   to ports 8123 (Home Assistant), 3000 (Grafana) and 8086 (InfluxDB); those ports must be free.
-  Services reach InfluxDB at `127.0.0.1:8086`, and there are no Compose `ports:` mappings.
+  Services reach InfluxDB at `127.0.0.1:8086`, and there are no Compose `ports:` mappings. For
+  putting them behind the DSM reverse proxy and firewall, see
+  [reverse-proxy-and-firewall.md](reverse-proxy-and-firewall.md) (assessment, not applied).
 - Memory: the stack needs about 2.5 GiB of the NAS's RAM at its peak. InfluxDB alone takes about
   1.1 GiB for the first minutes after a start (it opens one shard per week of history) and then
   about 0.7 GiB; its container limit is 1.5 GiB with no swap. Do not run other heavy containers on
