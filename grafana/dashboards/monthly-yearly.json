@@ -55,6 +55,100 @@
       ]
     },
     {
+      "id": 10,
+      "type": "stat",
+      "title": "Self-consumption rate (last full month)",
+      "description": "Share of the solar production of the last full month that was used at home: (production - export) / production.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"energy_monthly\")\n  |> range(start: -70d, stop: now())\n  |> filter(fn: (r) => r._measurement == \"energy_summary\" and r.period == \"month\" and r._field == \"self_consumption_ratio\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> tail(n: 2)\n  |> first()",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Self-consumption rate (selected period)",
+      "description": "(production - export) / production over the whole months that start inside the selected time range (a month that began before the range starts is left out), computed from the summed monthly energies, not by averaging the monthly rates. Change the range at the top right.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"energy_monthly\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_summary\" and r.period == \"month\" and (r._field == \"production_wh\" or r._field == \"export_wh\"))\n  |> group()\n  |> reduce(\n    identity: {production: 0.0, export: 0.0},\n    fn: (r, accumulator) => ({\n      production: accumulator.production + (if r._field == \"production_wh\" then r._value else 0.0),\n      export: accumulator.export + (if r._field == \"export_wh\" then r._value else 0.0),\n    }),\n  )\n  |> filter(fn: (r) => r.production > 0.0)\n  |> map(fn: (r) => ({_time: now(), _value: (r.production - r.export) / r.production}))",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
       "id": 2,
       "type": "stat",
       "title": "Earliest available date",
@@ -64,7 +158,7 @@
         "uid": "influxdb"
       },
       "gridPos": {
-        "x": 6,
+        "x": 18,
         "y": 0,
         "w": 6,
         "h": 5
@@ -111,10 +205,10 @@
         "uid": "influxdb"
       },
       "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 12,
-        "h": 5
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -151,7 +245,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 9,
         "w": 12,
         "h": 9
       },
@@ -202,7 +296,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 9,
         "w": 12,
         "h": 9
       },
@@ -253,7 +347,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 18,
         "w": 12,
         "h": 9
       },
@@ -307,7 +401,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 14,
+        "y": 18,
         "w": 12,
         "h": 9
       },
@@ -358,7 +452,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 27,
         "w": 24,
         "h": 7
       },
@@ -393,7 +487,7 @@
       "title": "How these figures are calculated",
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 34,
         "w": 24,
         "h": 5
       },
