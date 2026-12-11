@@ -1,0 +1,423 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Solar-powered share of EV charging (last full month)",
+      "description": "Share of the EV energy of the last full month that came from solar (SC-004).",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"energy_monthly\")\n  |> range(start: -70d, stop: now())\n  |> filter(fn: (r) => r._measurement == \"energy_summary\" and r.period == \"month\" and r._field == \"ev_solar_ratio\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> tail(n: 2)\n  |> first()",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Earliest available date",
+      "description": "Start of the available history (first monthly summary).",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "dateTimeAsIso"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"energy_monthly\")\n  |> range(start: 2000-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"energy_summary\" and r._field == \"coverage\")\n  |> group()\n  |> first()\n  |> map(fn: (r) => ({_time: r._time, _value: int(v: r._time) / 1000000}))",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Data resolution (last 30 days)",
+      "description": "Resolution of the stored records: `minute` for imported cloud history, `live` for Home Assistant data.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"energy_raw\")\n  |> range(start: -30d)\n  |> filter(fn: (r) => r._field == \"resolution\")\n  |> map(fn: (r) => ({r with resolution: r._value, points: 1}))\n  |> group(columns: [\"_measurement\", \"resolution\"])\n  |> sum(column: \"points\")\n  |> group()\n  |> rename(columns: {_measurement: \"source\"})\n  |> keep(columns: [\"source\", \"resolution\", \"points\"])",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Production, consumption, import and export per month",
+      "description": "",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "spanNulls": false,
+            "lineWidth": 1
+          },
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"energy_monthly\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_summary\" and r.period == \"month\" and (r._field == \"production_wh\" or r._field == \"consumption_wh\" or r._field == \"import_wh\" or r._field == \"export_wh\"))\n  |> map(fn: (r) => ({r with _value: r._value / 1000.0}))",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Self-consumption rate per month",
+      "description": "",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "spanNulls": false,
+            "lineWidth": 1
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"energy_monthly\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_summary\" and r.period == \"month\" and (r._field == \"self_consumption_ratio\"))",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "EV energy per month: solar and grid",
+      "description": "",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "spanNulls": false,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"energy_monthly\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_summary\" and r.period == \"month\" and (r._field == \"ev_solar_wh\" or r._field == \"ev_grid_wh\"))\n  |> map(fn: (r) => ({r with _value: r._value / 1000.0}))",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Solar-powered EV share per month",
+      "description": "",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "spanNulls": false,
+            "lineWidth": 1
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"energy_monthly\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_summary\" and r.period == \"month\" and (r._field == \"ev_solar_ratio\"))",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Yearly summary",
+      "description": "Derived from the monthly summaries at query time; ratios recomputed from annual sums.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "import \"date\"\nimport \"timezone\"\nimport \"date\"\nimport \"internal/debug\"\n\noption location = timezone.location(name: \"Europe/Paris\")\n\n// Yearly views are derived at query time from the monthly summaries (data-model.md, Yearly\n// views); no yearly points are stored. `tables` is the raw `energy_summary` stream of\n// `energy_monthly` (one row per month and field). Energy fields are summed per local calendar\n// year, ratios are recomputed from the annual sums (never averaged), and the coverage is weighted\n// by each month's real duration (28 to 31 days).\nyearlySummary = (tables=<-) =>\n    tables\n        |> group()\n        |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n        |> map(\n            fn: (r) => {\n                duration = float(v: int(v: date.add(d: 1mo, to: r._time)) - int(v: r._time))\n\n                return {\n                    y: date.truncate(t: r._time, unit: 1y),\n                    import_wh: if exists r.import_wh then r.import_wh else 0.0,\n                    export_wh: if exists r.export_wh then r.export_wh else 0.0,\n                    ev_wh: if exists r.ev_wh then r.ev_wh else 0.0,\n                    ev_grid_wh: if exists r.ev_grid_wh then r.ev_grid_wh else 0.0,\n                    production_wh: if exists r.production_wh then r.production_wh else 0.0,\n                    ngen: if exists r.production_wh then 1 else 0,\n                    consumption_wh: if exists r.consumption_wh then r.consumption_wh else 0.0,\n                    ncons: if exists r.consumption_wh then 1 else 0,\n                    covered: (if exists r.coverage then r.coverage else 0.0) * duration,\n                    duration: duration,\n                }\n            },\n        )\n        |> group(columns: [\"y\"])\n        |> reduce(\n            identity: {\n                import_wh: 0.0,\n                export_wh: 0.0,\n                ev_wh: 0.0,\n                ev_grid_wh: 0.0,\n                production_wh: 0.0,\n                ngen: 0,\n                consumption_wh: 0.0,\n                ncons: 0,\n                covered: 0.0,\n                duration: 0.0,\n            },\n            fn: (r, accumulator) =>\n                ({\n                    import_wh: accumulator.import_wh + r.import_wh,\n                    export_wh: accumulator.export_wh + r.export_wh,\n                    ev_wh: accumulator.ev_wh + r.ev_wh,\n                    ev_grid_wh: accumulator.ev_grid_wh + r.ev_grid_wh,\n                    production_wh: accumulator.production_wh + r.production_wh,\n                    ngen: accumulator.ngen + r.ngen,\n                    consumption_wh: accumulator.consumption_wh + r.consumption_wh,\n                    ncons: accumulator.ncons + r.ncons,\n                    covered: accumulator.covered + r.covered,\n                    duration: accumulator.duration + r.duration,\n                }),\n        )\n        |> map(\n            fn: (r) => {\n                nullF = debug.null(type: \"float\")\n\n                return {\n                    _time: r.y,\n                    import_wh: r.import_wh,\n                    export_wh: r.export_wh,\n                    ev_wh: r.ev_wh,\n                    ev_grid_wh: r.ev_grid_wh,\n                    ev_solar_wh: r.ev_wh - r.ev_grid_wh,\n                    ev_solar_ratio: if r.ev_wh > 0.0 then (r.ev_wh - r.ev_grid_wh) / r.ev_wh else nullF,\n                    production_wh: if r.ngen > 0 then r.production_wh else nullF,\n                    consumption_wh: if r.ncons > 0 then r.consumption_wh else nullF,\n                    self_consumption_ratio: if r.ngen > 0 and r.production_wh > 0.0 then (r.production_wh - r.export_wh) / r.production_wh else nullF,\n                    coverage: r.covered / r.duration,\n                }\n            },\n        )\n\nfrom(bucket: \"energy_monthly\")\n  |> range(start: 2000-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"energy_summary\" and r.period == \"month\")\n  |> yearlySummary()\n  |> map(fn: (r) => ({year: string(v: date.year(t: r._time)), production_kwh: r.production_wh / 1000.0, consumption_kwh: r.consumption_wh / 1000.0, import_kwh: r.import_wh / 1000.0, export_kwh: r.export_wh / 1000.0, self_consumption: r.self_consumption_ratio, ev_kwh: r.ev_wh / 1000.0, ev_solar_kwh: r.ev_solar_wh / 1000.0, ev_solar_share: r.ev_solar_ratio, coverage: r.coverage}))\n  |> group()\n",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "text",
+      "title": "How these figures are calculated",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 5
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Calculation basis.** Monthly figures are computed from the per-minute cloud records in local time (Europe/Paris). `EV from the grid` is, minute by minute, the smaller of the EV energy and the grid import; the rest of the EV energy is *solar-powered*. Ratios of a period are computed from that period's summed energies. **Yearly figures** sum the monthly energies of the local calendar year and recompute the ratios from the annual sums (never an average of monthly ratios); yearly coverage is weighted by each month's length. Imported history is per-minute cloud data (`resolution` = `minute`); live data (`live`) is only used for the live view. House consumption is derived (import + generation - export)."
+      }
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": [
+    "energy",
+    "monthly"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-3y",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "Monthly & yearly",
+  "uid": "monthly-yearly",
+  "version": 1
+}

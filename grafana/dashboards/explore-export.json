@@ -1,0 +1,212 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Selected quantities",
+      "description": "Pick the quantities and resolution above and the date range at the top right.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "watth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "import \"array\"\nimport \"date\"\nimport \"dict\"\nimport \"strings\"\nimport \"timezone\"\n\n// Parameterised export (contracts/export-format.md). Run it in the InfluxDB UI (Data Explorer,\n// script editor) with an admin login after editing the parameters, or use the \"Explore & export\"\n// dashboard in Grafana, which fills the same parameters from its variables.\n//\n// Output columns: timestamp_utc, timestamp_local, device, quantity, phase, value, unit,\n// resolution. A period without data is a row with an empty value, never zero.\n\noption location = timezone.location(name: \"Europe/Paris\")\n\nstart = v.timeRangeStart\nstop = v.timeRangeStop\nquantities = ${quantity:json}\nresolution = \"${resolution}\"\n\n// Summaries use their own field names.\nsummaryField = dict.fromList(\n    pairs: [\n        {key: \"grid_import\", value: \"import_wh\"},\n        {key: \"grid_export\", value: \"export_wh\"},\n        {key: \"generation\", value: \"production_wh\"},\n        {key: \"house_consumption\", value: \"consumption_wh\"},\n        {key: \"ev_charge\", value: \"ev_wh\"},\n    ],\n)\nfieldQuantity = dict.fromList(\n    pairs: [\n        {key: \"import_wh\", value: \"grid_import\"},\n        {key: \"export_wh\", value: \"grid_export\"},\n        {key: \"production_wh\", value: \"generation\"},\n        {key: \"consumption_wh\", value: \"house_consumption\"},\n        {key: \"ev_wh\", value: \"ev_charge\"},\n    ],\n)\nfields = array.map(arr: quantities, fn: (x) => dict.get(dict: summaryField, key: x, default: x))\nwindow = if resolution == \"minute\" then 1m else if resolution == \"hour\" then 1h else if resolution == \"day\" then 1d else 1mo\nbucket = if resolution == \"hour\" then \"energy_hourly\" else if resolution == \"day\" then \"energy_daily\" else \"energy_monthly\"\npad = (n) => if n < 10 then \"0\" + string(v: n) else string(v: n)\n\nraw =\n    if resolution == \"minute\" then\n        from(bucket: \"energy_raw\")\n            |> range(start: start, stop: stop)\n            |> filter(\n                fn: (r) =>\n                    r._measurement == \"myenergi_minute\" and r._field == \"energy_wh\" and r.device == \"zappi\" and r.phase == \"total\" and contains(value: r.quantity, set: quantities),\n            )\n            |> keep(columns: [\"_start\", \"_stop\", \"_time\", \"_value\", \"quantity\"])\n    else\n        from(bucket: bucket)\n            |> range(start: start, stop: stop)\n            |> filter(fn: (r) => r._measurement == \"energy_summary\" and contains(value: r._field, set: fields))\n            |> map(fn: (r) => ({r with quantity: dict.get(dict: fieldQuantity, key: r._field, default: r._field)}))\n            |> keep(columns: [\"_start\", \"_stop\", \"_time\", \"_value\", \"quantity\"])\n\nraw\n    |> group(columns: [\"quantity\"])\n    |> aggregateWindow(every: window, fn: last, createEmpty: true, timeSrc: \"_start\")\n",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Export table (use Inspect > Data > Download CSV)",
+      "description": "Columns follow contracts/export-format.md. Missing periods have an empty value, never zero. Download with the panel menu: Inspect > Data > Download CSV.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "import \"array\"\nimport \"date\"\nimport \"dict\"\nimport \"strings\"\nimport \"timezone\"\n\n// Parameterised export (contracts/export-format.md). Run it in the InfluxDB UI (Data Explorer,\n// script editor) with an admin login after editing the parameters, or use the \"Explore & export\"\n// dashboard in Grafana, which fills the same parameters from its variables.\n//\n// Output columns: timestamp_utc, timestamp_local, device, quantity, phase, value, unit,\n// resolution. A period without data is a row with an empty value, never zero.\n\noption location = timezone.location(name: \"Europe/Paris\")\n\nstart = v.timeRangeStart\nstop = v.timeRangeStop\nquantities = ${quantity:json}\nresolution = \"${resolution}\"\n\n// Summaries use their own field names.\nsummaryField = dict.fromList(\n    pairs: [\n        {key: \"grid_import\", value: \"import_wh\"},\n        {key: \"grid_export\", value: \"export_wh\"},\n        {key: \"generation\", value: \"production_wh\"},\n        {key: \"house_consumption\", value: \"consumption_wh\"},\n        {key: \"ev_charge\", value: \"ev_wh\"},\n    ],\n)\nfieldQuantity = dict.fromList(\n    pairs: [\n        {key: \"import_wh\", value: \"grid_import\"},\n        {key: \"export_wh\", value: \"grid_export\"},\n        {key: \"production_wh\", value: \"generation\"},\n        {key: \"consumption_wh\", value: \"house_consumption\"},\n        {key: \"ev_wh\", value: \"ev_charge\"},\n    ],\n)\nfields = array.map(arr: quantities, fn: (x) => dict.get(dict: summaryField, key: x, default: x))\nwindow = if resolution == \"minute\" then 1m else if resolution == \"hour\" then 1h else if resolution == \"day\" then 1d else 1mo\nbucket = if resolution == \"hour\" then \"energy_hourly\" else if resolution == \"day\" then \"energy_daily\" else \"energy_monthly\"\npad = (n) => if n < 10 then \"0\" + string(v: n) else string(v: n)\n\nraw =\n    if resolution == \"minute\" then\n        from(bucket: \"energy_raw\")\n            |> range(start: start, stop: stop)\n            |> filter(\n                fn: (r) =>\n                    r._measurement == \"myenergi_minute\" and r._field == \"energy_wh\" and r.device == \"zappi\" and r.phase == \"total\" and contains(value: r.quantity, set: quantities),\n            )\n            |> keep(columns: [\"_start\", \"_stop\", \"_time\", \"_value\", \"quantity\"])\n    else\n        from(bucket: bucket)\n            |> range(start: start, stop: stop)\n            |> filter(fn: (r) => r._measurement == \"energy_summary\" and contains(value: r._field, set: fields))\n            |> map(fn: (r) => ({r with quantity: dict.get(dict: fieldQuantity, key: r._field, default: r._field)}))\n            |> keep(columns: [\"_start\", \"_stop\", \"_time\", \"_value\", \"quantity\"])\n\nraw\n    |> group(columns: [\"quantity\"])\n    |> aggregateWindow(every: window, fn: last, createEmpty: true, timeSrc: \"_start\")\n    |> map(\n        fn: (r) =>\n            ({\n                timestamp_utc: string(v: r._time),\n                timestamp_local: string(v: date.year(t: r._time)) + \"-\" + pad(n: date.month(t: r._time)) + \"-\" + pad(n: date.monthDay(t: r._time)) + \" \" + pad(n: date.hour(t: r._time)) + \":\" + pad(n: date.minute(t: r._time)),\n                device: \"zappi\",\n                quantity: r.quantity,\n                phase: \"total\",\n                value: r._value,\n                unit: \"Wh\",\n                resolution: resolution,\n            }),\n    )\n    |> group()\n    |> sort(columns: [\"timestamp_utc\", \"quantity\"])\n",
+          "queryType": "flux",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "text",
+      "title": "Custom ranges and what-if analysis",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "For a range outside this dashboard, or to analyse with other assumptions (for example adding a battery), see `docs/export-and-analysis.md` and the parameterised query `influxdb/tasks/export-query.flux`."
+      }
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": [
+    "energy",
+    "export"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "quantity",
+        "label": "Quantities",
+        "type": "custom",
+        "multi": true,
+        "includeAll": false,
+        "query": "grid_import,grid_export,generation,house_consumption,ev_charge",
+        "current": {
+          "selected": true,
+          "text": [
+            "grid_import",
+            "generation"
+          ],
+          "value": [
+            "grid_import",
+            "generation"
+          ]
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "grid_import",
+            "value": "grid_import"
+          },
+          {
+            "selected": false,
+            "text": "grid_export",
+            "value": "grid_export"
+          },
+          {
+            "selected": true,
+            "text": "generation",
+            "value": "generation"
+          },
+          {
+            "selected": false,
+            "text": "house_consumption",
+            "value": "house_consumption"
+          },
+          {
+            "selected": false,
+            "text": "ev_charge",
+            "value": "ev_charge"
+          }
+        ]
+      },
+      {
+        "name": "resolution",
+        "label": "Resolution",
+        "type": "custom",
+        "multi": false,
+        "includeAll": false,
+        "query": "minute,hour,day,month",
+        "current": {
+          "selected": true,
+          "text": "day",
+          "value": "day"
+        },
+        "options": [
+          {
+            "selected": false,
+            "text": "minute",
+            "value": "minute"
+          },
+          {
+            "selected": false,
+            "text": "hour",
+            "value": "hour"
+          },
+          {
+            "selected": true,
+            "text": "day",
+            "value": "day"
+          },
+          {
+            "selected": false,
+            "text": "month",
+            "value": "month"
+          }
+        ]
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "Explore & export",
+  "uid": "explore-export",
+  "version": 1
+}
