@@ -22,8 +22,9 @@ Steps: [requirements](#1-requirements) → [sync](#2-sync-the-project) →
 - Synology Container Manager is installed, and `sudo docker compose version` works over SSH with
   the existing NAS admin account.
 - Synology Drive Server is set up, with a workstation sync task that can write to the shared folder.
-- A shared folder such as `docker/homeautomation`, included in the Synology backup (see
-  [backup.md](backup.md)).
+- A shared folder such as `docker/homeautomation` for the project and the service data, and a
+  second shared folder `backups` for the InfluxDB snapshots, which are the only data that is backed
+  up (see [backup.md](backup.md)).
 - Network-perimeter security is the household operator's responsibility. Configure the NAS firewall
   and router so the NAS and its services are reachable only from the home network; do not create
   internet-facing port forwards for SSH, Home Assistant, Grafana or InfluxDB. This project does not
@@ -52,7 +53,8 @@ overwrites any change made on the NAS. It holds every token and the myenergi API
   Shared Folder → Permissions), and keep the workstation disk encrypted;
 - exclude any legacy `homeassistant/secrets.yaml` from the sync task (a new one is no longer
   required), and never commit `compose/.env`;
-- the backup contains the file too: see [backup.md](backup.md) (client-side encryption).
+- the file is not part of the Synology backup (only the InfluxDB snapshot is): keep a second copy in
+  the household's password manager, see [backup.md](backup.md).
 
 ## 3. Environment file and data folders
 
@@ -285,7 +287,8 @@ To run it daily, create a **User-defined script** task in DSM **Control Panel �
 Create → Scheduled Task**, as `root`, with a daily time, and the same command without `sudo`. The
 task runs once and exits; it does not leave a container running. The stack, including InfluxDB, must
 be running. Check the Task Scheduler run result if a scheduled run fails. Schedule the InfluxDB
-backup (see [backup.md](backup.md)) shortly before the Synology backup.
+snapshot (see [backup.md](backup.md)) after it, and Hyper Backup for the `backups` shared folder after
+that.
 
 ## Deployment checklist
 
@@ -293,7 +296,7 @@ backup (see [backup.md](backup.md)) shortly before the Synology backup.
 - [ ] Synology Drive sync task copies workstation project files to `docker/homeautomation/repo/`
 - [ ] `compose/.env` is edited on the workstation only and synced; on the NAS it has mode 600, and the `docker` shared folder is restricted to admins
 - [ ] Any legacy `homeassistant/secrets.yaml` is excluded from the sync
-- [ ] `NAS_VOLUME_ROOT` points to a folder inside the shared folder included in the Synology backup
+- [ ] The `backups` shared folder exists, the daily InfluxDB snapshot task runs, and Hyper Backup copies only that folder (encrypted, with rotation)
 - [ ] Compose configuration validates and the stack starts
 - [ ] Consumer tokens are in `compose/.env`, `consumer-tokens.env` is deleted, and `setup-tasks.sh list` shows six active tasks
 - [ ] Home Assistant has the InfluxDB and myenergi integrations, and `verify_entity_policy.py` passes

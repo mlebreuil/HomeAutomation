@@ -96,11 +96,14 @@ must be confirmed by the discovery story before dependent tasks are finalised. D
 ## R6. Persistence, backup, secrets
 
 - **Decision**: bind-mount volumes under one folder on the NAS shared volume (for example
-  `/volume1/docker/homeautomation/{homeassistant,influxdb,grafana,importer}`), included in the
-  household's Synology backup task. Secrets are in `compose/.env` (ignored by git); the
-  InfluxDB connection entry and its token are stored in Home Assistant's persistent `.storage`.
-- **Caveat**: InfluxDB should be backed up with its own backup command (consistent snapshot)
-  as well as with the file-level backup; planned as a scheduled task.
+  `/volume1/docker/homeautomation/{homeassistant,influxdb,grafana,importer}`). Secrets are in
+  `compose/.env` (ignored by git; the workstation copy is the source of truth); the InfluxDB
+  connection entry and its token are stored in Home Assistant's persistent `.storage`.
+- **Backup scope (decided 2026-12-11)**: only InfluxDB is backed up, with its own backup command
+  (a consistent snapshot) written daily to a separate `backups` shared folder that the household's
+  Hyper Backup task copies, with rotation. Everything else is rebuilt from the repository,
+  `compose/.env` and the myenergi cloud (`docs/backup.md`). A file-level copy of a running InfluxDB
+  can be inconsistent, so the data folders are not part of the backup.
 
 ## R7. Read-only guarantee (FR-017)
 

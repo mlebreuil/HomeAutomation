@@ -74,7 +74,7 @@ limits; non-privileged containers; pinned image tags
 | VI. Maintained integrations | Pass with justification | `ha-myenergi` and the built-in InfluxDB integration are used. Custom importer needed because no maintained integration backfills vendor history. |
 | Platform: Docker/Compose, pinned tags, no privileged | Pass | See research.md R5, R6. |
 | Platform: resources, retention/downsampling | Pass | Indefinite full-resolution retention and summaries; storage growth is monitored through the free-space warning (FR-022), with per-container limits. |
-| Platform: persistence and backup | Pass | All data on mapped volumes under one shared folder covered by Synology backup. |
+| Platform: persistence and backup | Pass | All data on mapped volumes under one shared folder; the InfluxDB snapshot, which holds the data that cannot be rebuilt, is written daily to a `backups` shared folder covered by Synology Hyper Backup. |
 | Security: secrets outside VCS | Pass | `.env` is ignored; Home Assistant stores its InfluxDB config-entry token in persistent `.storage`; `.env.example` contains variable names only. |
 | Security: network-exposed services require authentication | Pass | Grafana anonymous access is disabled; households use a shared read-only viewer account; admin, InfluxDB and Home Assistant require their own logins. LAN-only perimeter enforcement is the household operator's responsibility and is outside project implementation scope. |
 
