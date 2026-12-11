@@ -29,9 +29,19 @@ household's own figures). Everything marked **Open** has not been run yet.
 | November 2026 totals against the myenergi app (T053, SC-007) | import 919.606 kWh against 919.6 (0.0%); export 75.699 against 75.7 (0.0%); generation 252.19 against 254 (-0.7%); all within 2% |
 | Solar-powered EV share for the last full month (T062, SC-004) | read in 0.10 s (query); November 36.97% (98.2 of 265.7 kWh) |
 | One-year daily export (T066, SC-008) | 1.4 s, 1,830 rows (366 days x 5 quantities), parsed as CSV |
+| Yearly totals and ratios against the monthly summaries (T070, FR-009), 2021 to 2026 | pass: for every year the panel equals the sum of the contributing months (energies within 0.01 kWh), and the self-consumption and EV solar ratios equal the ratios of the annual sums (e.g. 2026: 7,831.5 kWh produced, 47.48% self-consumption) |
+| History covered by the summaries (SC-006) | continuous: 2,129 daily points from 2021-02-11 to 2026-12-10, no missing day; 694 days at 100% coverage, 888 at 99% or more |
 | "Daily energy" dashboard (T073, FR-009): all 11 panel queries run on the NAS data | pass: daily kWh bars up to the last imported day (8 Dec), today so far from live power (2.41 kWh import, 0.15 kWh export at 07:50 local) |
 
 The "Live & daily" dashboard shows both devices (T035, household check, 2026-12-10).
+
+History coverage: 300 of the 2,129 days have a coverage below 95% (46 in 2021, 21 in 2023, 153 in
+2024, 79 in 2025, and 2026-12-10, a partial day). On the days checked (2024-11-12, 2025-02-10) there are
+no minute records between about 00:40 and 06:48 UTC, and none on a day in May; the cloud returned no rows for
+that window, so these are missing data in the source and not an import failure. The `coverage`
+field marks them, nothing is invented, and gaps before go-live are not in the `collection_gap` records
+(those come from the live collection). Open question for the household: compare one low-coverage month
+(for example January 2025) with the myenergi app, to see whether the app's totals are the same.
 
 Re-import check (T053, FR-013): `backfill --start-date 2026-11-01 --end-date 2026-11-30` with a separate
 progress file wrote 475,035 points; the November count (475,035) and the total (32,507,621
@@ -53,7 +63,7 @@ Still open on the NAS: the deliberate outage tests T044 (internet cut) and T045 
 | SC-003 | **Partial** | the 9 Dec outage was recorded once with its cause; a week of operation is still needed |
 | SC-004 | Done 2026-12-10 | T062: the last full month is read in 0.10 s |
 | SC-005 | **Open** | outage tests T044 and T045 on the NAS |
-| SC-006 | **Open** | needs live and imported data on the dashboards |
+| SC-006 | Done 2026-12-11 | hourly, daily and monthly summaries cover the whole history (2021-02-11 to now) and the yearly view equals the sum of its months; the minute data is available through "Explore & export". See the note on coverage below |
 | SC-007 | Done 2026-12-10 | November 2026 totals within 2% of the app; re-importing November left the point counts unchanged |
 | SC-008 | Done 2026-12-10 | T066: one year of daily data in 1.4 s |
 | SC-009 | Done 2026-11 (T022) | rerun `git grep` before release |
