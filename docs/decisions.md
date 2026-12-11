@@ -36,3 +36,21 @@ not made by the implementation.
 - **Gap detection at the window edge.** A gap that was already open when the 2-day window started
   used the moving window edge as its start, so every run wrote another record (782 in all). Such
   gaps are now skipped; the run that saw their real start has already recorded them.
+
+## Backup scope (FR-019, 2026-12-11)
+
+Only the InfluxDB snapshot is backed up: `influx backup` runs daily from DSM Task Scheduler into the
+`backups` shared folder, and Hyper Backup copies that folder (encrypted, with rotation, off the NAS
+volume). The project files, `compose/.env`, Grafana, Home Assistant and the importer data are not
+backed up; `docs/backup.md` lists how each is rebuilt, and how to restore from scratch.
+
+- **Why this is enough.** The snapshot holds everything that cannot be re-created: the live power
+  values (the cloud keeps no per-phase live data, and none for the Harvi), the `health` bucket with
+  the gap records, and InfluxDB's users, tokens and tasks. The cloud history can be re-imported with
+  `backfill`; the summaries are recomputed by the tasks.
+- **FR-019** says the system must include its data in the household's existing backup. It is read
+  as: the data that cannot be rebuilt is included. The data folders are left out on purpose, because a
+  file copy of a running InfluxDB can be inconsistent. The household accepts that Home Assistant has to be
+  set up again after a loss (about 15 minutes) and that the Grafana viewer account is recreated.
+- **To keep outside the NAS.** `compose/.env` (hub serial, myenergi API key, InfluxDB and Grafana
+  credentials), in the workstation copy and in the household's password manager.

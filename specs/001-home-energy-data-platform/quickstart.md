@@ -1,7 +1,7 @@
 # Quickstart: validating the platform
 
 Prerequisites: Synology DS725+ with Container Manager, the myenergi hub serial and API key,
-a shared folder for volumes included in the Synology backup. For deployment and testing over SSH
+a shared folder for the volumes and a `backups` shared folder for the InfluxDB snapshot copied by Synology Hyper Backup. For deployment and testing over SSH
 (using Synology Drive to sync project files to the NAS), see
 [docs/nas-setup.md](../../docs/nas-setup.md).
 
